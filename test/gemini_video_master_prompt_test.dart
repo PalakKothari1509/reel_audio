@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:reel_audio/brand_system.dart';
 import 'package:reel_audio/characters.dart';
 import 'package:reel_audio/gemini_video_master_prompt.dart';
 
@@ -393,7 +394,7 @@ On-screen text: "Little habits. Big memories."
           overallTone: 'Playful',
         );
 
-        expect(vars.characterLockBlock, contains('Selected cast: none'));
+        expect(vars.characterLockBlock, contains('Selected brand cast: none'));
         expect(
           vars.characterLockBlock,
           isNot(contains('Approved characters: Ria')),
@@ -483,7 +484,11 @@ On-screen text: "Little habits. Big memories."
 
             expect(
               normalizedInstructions,
-              contains('COMPLETE CAST AND INSTANCE COUNT'),
+              contains('SELECTED BRAND CHARACTERS AND COUNTS'),
+            );
+            expect(
+              normalizedInstructions,
+              contains('ADDITIONAL STORY CHARACTERS AND COUNTS'),
             );
             expect(
               normalizedInstructions,
@@ -491,7 +496,7 @@ On-screen text: "Little habits. Big memories."
             );
             expect(
               normalizedInstructions,
-              contains('ONE POSITION AND MOVEMENT PER CHARACTER'),
+              contains('ONE POSITION AND MOVEMENT PER INDIVIDUAL'),
             );
             expect(
               normalizedInstructions,
@@ -534,13 +539,152 @@ On-screen text: "Little habits. Big memories."
         final clipInstructions = rendered.substring(headers[index].end, end);
         expect(
           clipInstructions,
-          contains('Selected cast: none; zero selected individuals'),
+          contains(
+            'Selected brand cast: none; zero selected brand individuals',
+          ),
         );
         expect(
           clipInstructions,
-          contains('no characters may be physically present'),
+          contains(
+            'Additional story characters may be physically present only when '
+            'genuinely required by the supplied story.',
+          ),
         );
       }
+    });
+
+    test(
+      'allows a story-required shopkeeper without changing brand identity',
+      () {
+        final rendered = renderVideoMasterPrompt(
+          VideoPromptVariables(
+            storyTitle: 'A helpful shopkeeper',
+            storyIdea: 'Ria visits a neighbourhood shop and asks the shopkeeper for help.',
+            realLifeProblem: 'Ria cannot reach the counter.',
+            learningOutcome: 'Ask a trusted adult for help.',
+            selectedCharacters: const ['Ria'],
+            overallTone: 'Warm',
+          ),
+        );
+
+        expect(rendered, contains('Ria visits a neighbourhood shop'));
+        expect(
+          rendered,
+          contains(
+            'Additional story characters are allowed when genuinely required',
+          ),
+        );
+        expect(
+          rendered,
+          contains('Never substitute an additional story character'),
+        );
+        expect(rendered, contains('Give the exact count for each individual'));
+        expect(
+          rendered,
+          contains('maintain that appearance and identity across all clips'),
+        );
+      },
+    );
+
+    test(
+      'allows multiple distinct supporting characters when story requires',
+      () {
+        final rendered = renderVideoMasterPrompt(
+          VideoPromptVariables(
+            storyTitle: 'A trip to the market',
+            storyIdea:
+                'Ria visits a market with Mumma, meets a shopkeeper and a neighbour, '
+                'and asks them for help finding a lost bag.',
+            realLifeProblem: 'The family cannot find their bag.',
+            learningOutcome: 'Stay calm and ask trusted people for help.',
+            selectedCharacters: const ['Ria', 'Mumma'],
+            overallTone: 'Warm',
+          ),
+        );
+
+        expect(rendered, contains('meets a shopkeeper and a neighbour'));
+        for (final section in [
+          'SELECTED BRAND CHARACTERS AND COUNTS',
+          'ADDITIONAL STORY CHARACTERS AND COUNTS',
+          'ONE POSITION AND MOVEMENT PER INDIVIDUAL',
+          'Additional story character inventory',
+        ]) {
+          expect(rendered, contains(section));
+        }
+        expect(
+          rendered,
+          contains('Do not add unnecessary background characters'),
+        );
+      },
+    );
+
+    test('uses the 3D Pixar-inspired default consistently in every clip', () {
+      final rendered = renderVideoMasterPrompt(
+        VideoPromptVariables(
+          storyTitle: 'Default style',
+          storyIdea: 'Ria shares a toy.',
+          realLifeProblem: 'Two children want the same toy.',
+          learningOutcome: 'Practice taking turns.',
+          selectedCharacters: const ['Ria'],
+          visualStyle: BrandDefaults.visualStyle,
+          overallTone: 'Warm',
+        ),
+      );
+      final headers = kVideoClipHeaderPattern.allMatches(rendered).toList();
+
+      expect(headers, hasLength(3));
+      for (var index = 0; index < headers.length; index++) {
+        final end = index + 1 < headers.length
+            ? headers[index + 1].start
+            : rendered.length;
+        final clip = rendered.substring(headers[index].start, end);
+
+        expect(clip, contains(kDefaultVideoVisualStyle));
+        expect(clip, contains('VISUAL STYLE'));
+        expect(
+          clip.replaceAll(RegExp(r'\s+'), ' '),
+          contains('apply every visual trait in the VISUAL IDENTITY'),
+        );
+      }
+      expect(rendered, contains('beautiful polished 3D character modelling'));
+      expect(rendered, contains('soft cinematic lighting'));
+      expect(
+        rendered.replaceAll(RegExp(r'\s+'), ' '),
+        contains('large, natural and emotionally expressive eyes'),
+      );
+    });
+
+    test('preserves an explicitly selected alternate style in every clip', () {
+      const alternateStyle = 'Hand-painted stop-motion clay animation';
+      final rendered = renderVideoMasterPrompt(
+        VideoPromptVariables(
+          storyTitle: 'Alternate style',
+          storyIdea: 'Ria plants a seed.',
+          realLifeProblem: 'A plant needs care.',
+          learningOutcome: 'Be patient and nurture living things.',
+          selectedCharacters: const ['Ria'],
+          visualStyle: alternateStyle,
+          overallTone: 'Gentle',
+        ),
+      );
+      final headers = kVideoClipHeaderPattern.allMatches(rendered).toList();
+
+      expect(headers, hasLength(3));
+      for (var index = 0; index < headers.length; index++) {
+        final end = index + 1 < headers.length
+            ? headers[index + 1].start
+            : rendered.length;
+        final clip = rendered.substring(headers[index].start, end);
+
+        expect(clip, contains(alternateStyle));
+      }
+      expect(
+        rendered.replaceAll(RegExp(r'\s+'), ' '),
+        contains(
+          'Use the high-quality 3D Pixar-inspired animated family-film '
+          'aesthetic unless the user explicitly selects another style.',
+        ),
+      );
     });
   });
 

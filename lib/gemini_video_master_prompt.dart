@@ -1,4 +1,8 @@
+import 'brand_system.dart';
 import 'characters.dart';
+
+const String kDefaultVideoVisualStyle =
+    'High-quality 3D Pixar-inspired animated family-film aesthetic.';
 
 /// A concise hook idea source-of-truth for the master prompt.
 ///
@@ -52,7 +56,7 @@ class VideoPromptVariables {
     required this.realLifeProblem,
     required this.learningOutcome,
     required this.selectedCharacters,
-    required this.visualStyle,
+    this.visualStyle = kDefaultVideoVisualStyle,
     required this.overallTone,
     this.videoGenerator = 'Runway Gen-2 / Kling / Luma',
     this.language = 'Hinglish',
@@ -77,8 +81,9 @@ class VideoPromptVariables {
 
   String get selectedCastInstanceManifest {
     if (validCharacters.isEmpty) {
-      return 'Selected cast: none; zero selected individuals; no characters may '
-          'be physically present.';
+      return 'Selected brand cast: none; zero selected brand individuals. '
+          'Additional story characters may be physically present only when '
+          'genuinely required by the supplied story.';
     }
     return validCharacters
         .map(
@@ -90,6 +95,14 @@ class VideoPromptVariables {
         .join('\n');
   }
 
+  String get effectiveVisualStyle {
+    final style = visualStyle.trim();
+    if (style.isEmpty || style == BrandDefaults.visualStyle) {
+      return kDefaultVideoVisualStyle;
+    }
+    return style;
+  }
+
   /// Build a character lock from references or exact library descriptions.
   String get characterLockBlock {
     if (validCharacters.isEmpty) {
@@ -98,9 +111,11 @@ class VideoPromptVariables {
           : '\nUnrecognized selections (do not depict or replace): ${invalidCharacters.join(', ')}';
       return '''
 CHARACTER LOCK
-Selected cast: none (0 selected individuals).$rejected
-Keep every character absent. Do not silently substitute another character,
-including Ria. Tell the story through the setting and props only.''';
+Selected brand cast: none (0 selected brand individuals).$rejected
+Keep every selected brand character absent. Do not silently substitute a new
+character for an existing brand character. Additional story characters may
+appear when genuinely required by the supplied story; use the setting and
+props if no characters are needed.''';
     }
 
     final selectedNames = validCharacters.join(', ');
@@ -124,9 +139,10 @@ Approved characters: $selectedNames$rejected
 SELECTED CAST INSTANCE MANIFEST:
 $selectedCastInstanceManifest
 $appearanceRules
-Only approved selected characters may appear. Never introduce an unselected
-character, even if mentioned in the story. Never invent, duplicate, or replace
-a selected identity.''';
+Treat selected brand characters as authoritative identities. Do not replace
+them with new characters. Additional story characters may appear when the
+supplied story genuinely requires them; make each one distinct and preserve
+its identity. Do not add unnecessary background characters.''';
   }
 }
 
@@ -166,30 +182,52 @@ Brand tagline: Little stories, big lessons.
 {{CHARACTER_LOCK_BLOCK}}
 
 CHARACTER UNIQUENESS AND SCENE CONTROL:
-- Each selected character is exactly one individual across the entire video.
-- Never show a character more than once in a frame, background, mirror,
+- Selected brand characters use the exact approved references and each is
+  exactly one individual across the entire video.
+- Additional story characters are allowed when genuinely required by the
+  supplied story. Give each a distinct name or clear role and appearance;
+  maintain that appearance and identity across all clips.
+- Never substitute an additional story character for a selected brand
+  character. Do not introduce unselected brand characters or unnecessary
+  background characters.
+- Never show any individual more than once in a frame, background, mirror,
   reflection, photograph, screen, or any other visual surface.
 - Never create duplicate bodies, faces, heads, silhouettes, or alternate
-  versions. Character descriptions are identity references, not requests for
-  additional characters.
-- In every clip, restate the complete selected cast and exact instance count
-  for each selected character. List who is physically present and mark every
-  selected character not needed in that scene absent.
-- Give each present character one physical position and a continuous movement
-  path. A character can move, but can occupy only one position at a time.
-- Do not create background copies as a character moves. Avoid cuts that
-  recreate that character in another position.
-- Maintain each identity across all clips. Continue from the exact previous
-  ending frame; never generate a second copy when extending a clip. If a
-  character exits frame, keep them absent until the story explicitly brings
+  versions of any individual. Character descriptions are identity references,
+  not requests for additional characters.
+- In every clip, separately list selected brand characters and additional
+  story characters. Give the exact count for each individual, state who is
+  physically present, and mark anyone not needed in that scene absent.
+- Give each present individual one physical position and a continuous movement
+  path. An individual may move, but can occupy only one position at a time.
+- Do not create background copies as an individual moves. Avoid cuts that
+  recreate the same individual in another position.
+- Maintain every identity across all clips. Continue from the exact previous
+  ending frame; never generate another copy when extending a clip. If an
+  individual exits frame, keep them absent until the story explicitly brings
   them back.
 {{ABSOLUTE_CHARACTER_UNIQUENESS}}
+
+VISUAL IDENTITY AND CONSISTENCY:
+Preferred brand default: {{DEFAULT_VISUAL_STYLE}}
+Use the high-quality 3D Pixar-inspired animated family-film aesthetic unless
+the user explicitly selects another style. When an alternate is explicitly
+selected, respect it and keep that chosen style consistent across all clips.
+For the default style, use beautiful polished 3D character modelling,
+expressive appealing animated faces with large, natural and emotionally
+expressive eyes, soft cinematic lighting, rich balanced harmonious colours, smooth
+natural character movements, detailed child-friendly environments, consistent
+character proportions and facial identity, professional animated family-film
+quality, and warm, charming, emotionally engaging storytelling.
+Do not default to 2D cartoons, flat illustrations, watercolour illustrations,
+photorealistic humans, or generic low-quality AI animation. These exclusions
+do not override an alternate style explicitly selected by the user.
 
 PRODUCTION SETTINGS:
 Video format: 9:16 vertical.
 Total duration: 30 seconds.
 Clip duration: 10 seconds per clip.
-Visual style: {{VISUAL_STYLE}}
+Chosen visual style: {{VISUAL_STYLE}}
 Overall tone: {{OVERALL_TONE}}
 Language: {{LANGUAGE}}
 Video generator: {{VIDEO_GENERATOR}}
@@ -219,10 +257,16 @@ STORYTELLING AND CONTINUITY RULES:
 - For each clip specify character positions and expressions, appearance,
   emotional state, setting and props, camera framing and movement, lighting,
   visual style, action timeline, starting state, and ending state.
-- Never show a selected character simultaneously in two places, including
+- Keep the chosen visual style and rendering quality identical across all
+  three clips. Additional story characters introduced in Clip 1 or 2 must keep
+  their exact appearance and identity in subsequent clips.
+- Never show an individual simultaneously in two places, including
   through reflections, mirrors, photographs, screens, or background copies.
 - Keep character identity, clothing, hairstyle, proportions, colours, props,
   positions, setting, and lighting consistent across all three clips.
+- Do not force every selected brand character into every scene. Characters
+  not required in a scene stay absent. Additional characters are also absent
+  whenever the story does not require them.
 - Clip 1 establishes the setting, cast, props, and initial situation and ends
   on a precise visual state.
 - Clip 2 starts exactly from Clip 1's ending state and continues the same
@@ -230,8 +274,8 @@ STORYTELLING AND CONTINUITY RULES:
 - Clip 3 starts exactly from Clip 2's ending state, completes the story with
   a realistic resolution and learning moment, and ends on a satisfying frame.
 - No teleporting, unexplained prop changes, outfit changes, or scene resets.
-- No extra characters, unrelated story details, or changes to the supplied
-  story's central concept.
+- No unnecessary characters, unrelated story details, or changes to the
+  supplied story's central concept.
 
 SAFETY:
 Never depict unsafe behaviour as entertainment. Avoid choking hazards,
@@ -250,41 +294,72 @@ Write one complete, self-contained video-generation prompt with:
 STORY CONTEXT; DURATION (exactly 10 seconds); FORMAT (vertical 9:16);
 CHARACTER LOCK; SETTING AND PROPS; STARTING STATE; CAMERA; ACTION TIMELINE
 (0–3s, 3–7s, 7–10s); DIALOGUE AND AUDIO; LIGHTING AND VISUAL STYLE;
-COMPLETE CAST AND INSTANCE COUNT; CHARACTERS PHYSICALLY PRESENT OR ABSENT;
-ONE POSITION AND MOVEMENT PER CHARACTER; ENDING STATE; CONTINUITY FROM
-PREVIOUS CLIP (opening state); CONTINUITY INTO CLIP 2; NEGATIVE INSTRUCTIONS.
+SELECTED BRAND CHARACTERS AND COUNTS; ADDITIONAL STORY CHARACTERS AND COUNTS;
+CHARACTERS PHYSICALLY PRESENT OR ABSENT; ONE POSITION AND MOVEMENT PER
+INDIVIDUAL; ENDING STATE; CONTINUITY FROM PREVIOUS CLIP (opening state);
+CONTINUITY INTO CLIP 2; NEGATIVE INSTRUCTIONS.
 For every selected character, state the video-wide count is exactly 1 unique
-individual, and this clip's count is 1 if present or 0 if absent.
+individual, and this clip's count is 1 if present or 0 if absent. For every
+additional story character, state their distinct name or role, exact count,
+appearance, and position/movement; say none if no additional character is
+needed. Keep all unneeded individuals absent.
 Selected cast instance manifest:
 {{SELECTED_CAST_INSTANCE_MANIFEST}}
+Additional story character inventory: list only characters genuinely required
+by the story. Maintain each new character's appearance and identity in the
+following clips. Do not add unnecessary background characters.
+VISUAL STYLE: explicitly include this chosen style verbatim in this clip:
+"{{VISUAL_STYLE}}". If it is the default, also apply every visual trait in the
+VISUAL IDENTITY AND CONSISTENCY block; otherwise follow the selected alternate
+style and do not mix it with the default style.
 NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
 {{ABSOLUTE_CHARACTER_UNIQUENESS}}
 Establish the story and show its visual hook in the first three seconds.
 
 CLIP 2 — 10–20 SECONDS
 Write one complete, self-contained video-generation prompt with the same
-required details. It must include the labeled fields COMPLETE CAST AND
-INSTANCE COUNT; CHARACTERS PHYSICALLY PRESENT OR ABSENT; and ONE POSITION AND
-MOVEMENT PER CHARACTER. For each selected character, state the video-wide
-count is exactly 1 and this clip's count is 1 if present or 0 if absent.
-NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
-{{ABSOLUTE_CHARACTER_UNIQUENESS}}
+required details. It must include the labeled fields SELECTED BRAND
+CHARACTERS AND COUNTS; ADDITIONAL STORY CHARACTERS AND COUNTS; CHARACTERS
+PHYSICALLY PRESENT OR ABSENT; and ONE POSITION AND MOVEMENT PER INDIVIDUAL.
+For each selected character, state the video-wide count is exactly 1 and this
+clip's count is 1 if present or 0 if absent. List story-required additional
+characters with distinct names or roles, exact counts, and appearance. State
+none if there are no additional characters, and keep unneeded individuals
+absent.
 Selected cast instance manifest:
 {{SELECTED_CAST_INSTANCE_MANIFEST}}
+Additional story character inventory: carry forward the distinct appearance
+and identity of every additional character introduced in Clip 1. VISUAL STYLE:
+explicitly include "{{VISUAL_STYLE}}" verbatim and use the exact same style as
+Clip 1. If it is the default, apply every visual trait in the VISUAL IDENTITY
+AND CONSISTENCY block; otherwise do not mix the selected alternate style with
+the default.
+NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
+{{ABSOLUTE_CHARACTER_UNIQUENESS}}
 Begin its action with: "Continuing exactly from Clip 1's ending state..."
 Describe the matching starting state, continue the same action without
 restarting, and specify the ending state and continuity into Clip 3.
 
 CLIP 3 — 20–30 SECONDS
 Write one complete, self-contained video-generation prompt with the same
-required details. It must include the labeled fields COMPLETE CAST AND
-INSTANCE COUNT; CHARACTERS PHYSICALLY PRESENT OR ABSENT; and ONE POSITION AND
-MOVEMENT PER CHARACTER. For each selected character, state the video-wide
-count is exactly 1 and this clip's count is 1 if present or 0 if absent.
-NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
-{{ABSOLUTE_CHARACTER_UNIQUENESS}}
+required details. It must include the labeled fields SELECTED BRAND
+CHARACTERS AND COUNTS; ADDITIONAL STORY CHARACTERS AND COUNTS; CHARACTERS
+PHYSICALLY PRESENT OR ABSENT; and ONE POSITION AND MOVEMENT PER INDIVIDUAL.
+For each selected character, state the video-wide count is exactly 1 and this
+clip's count is 1 if present or 0 if absent. List story-required additional
+characters with distinct names or roles, exact counts, and appearance. State
+none if there are no additional characters, and keep unneeded individuals
+absent.
 Selected cast instance manifest:
 {{SELECTED_CAST_INSTANCE_MANIFEST}}
+Additional story character inventory: maintain the appearance and identity of
+every additional character from Clips 1 and 2. VISUAL STYLE: explicitly
+include "{{VISUAL_STYLE}}" verbatim and use the exact same style as Clips 1
+and 2. If it is the default, apply every visual trait in the VISUAL IDENTITY
+AND CONSISTENCY block; otherwise do not mix the selected alternate style with
+the default.
+NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
+{{ABSOLUTE_CHARACTER_UNIQUENESS}}
 Begin its action with: "Continuing exactly from Clip 2's ending state..."
 Complete the story naturally, show a believable learning moment, and specify
 a visually satisfying final frame.
@@ -406,7 +481,8 @@ ${vars.additionalInstructions.trim()}
         '{{ABSOLUTE_CHARACTER_UNIQUENESS}}',
         kAbsoluteCharacterUniqueness,
       )
-      .replaceAll('{{VISUAL_STYLE}}', vars.visualStyle)
+      .replaceAll('{{VISUAL_STYLE}}', vars.effectiveVisualStyle)
+      .replaceAll('{{DEFAULT_VISUAL_STYLE}}', kDefaultVideoVisualStyle)
       .replaceAll('{{OVERALL_TONE}}', vars.overallTone)
       .replaceAll('{{VIDEO_GENERATOR}}', vars.videoGenerator)
       .replaceAll('{{LANGUAGE}}', vars.language)
