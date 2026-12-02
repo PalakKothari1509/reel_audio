@@ -75,6 +75,21 @@ class VideoPromptVariables {
   String get characterDescriptions =>
       validCharacters.map(characterDescription).join('\n');
 
+  String get selectedCastInstanceManifest {
+    if (validCharacters.isEmpty) {
+      return 'Selected cast: none; zero selected individuals; no characters may '
+          'be physically present.';
+    }
+    return validCharacters
+        .map(
+          (name) =>
+              '$name: exactly 1 unique individual across the entire video; '
+              'in each scene: exactly 1 if present, otherwise 0; '
+              'this clip: 1 if present, otherwise 0 (absent).',
+        )
+        .join('\n');
+  }
+
   /// Build a character lock from references or exact library descriptions.
   String get characterLockBlock {
     if (validCharacters.isEmpty) {
@@ -83,10 +98,9 @@ class VideoPromptVariables {
           : '\nUnrecognized selections (do not depict or replace): ${invalidCharacters.join(', ')}';
       return '''
 CHARACTER LOCK
-No valid named characters are selected.$rejected
-Do not silently substitute another character, including Ria. Use only people
-explicitly required by the supplied story; if it names no valid character,
-keep the visuals focused on the setting and props.''';
+Selected cast: none (0 selected individuals).$rejected
+Keep every character absent. Do not silently substitute another character,
+including Ria. Tell the story through the setting and props only.''';
     }
 
     final selectedNames = validCharacters.join(', ');
@@ -107,11 +121,17 @@ and distinguishing features in all three clips.''';
     return '''
 CHARACTER LOCK
 Approved characters: $selectedNames$rejected
+SELECTED CAST INSTANCE MANIFEST:
+$selectedCastInstanceManifest
 $appearanceRules
-Only approved characters and people explicitly required by the supplied story
-may appear. Never invent or duplicate a character.''';
+Only approved selected characters may appear. Never introduce an unselected
+character, even if mentioned in the story. Never invent, duplicate, or replace
+a selected identity.''';
   }
 }
+
+const String kAbsoluteCharacterUniqueness =
+    'ABSOLUTE CHARACTER UNIQUENESS: Exactly one instance of each selected character. No duplicate characters, cloned bodies, repeated faces, background copies, mirror copies, reflections, alternate versions or simultaneous appearances in multiple locations. Every character has one continuous physical identity and occupies only one position at any given moment.';
 
 /// The full Gemini Video Master Prompt template.
 ///
@@ -144,6 +164,26 @@ BRAND AND CHARACTER SETTINGS:
 Brand name: Fun Learning With Palak
 Brand tagline: Little stories, big lessons.
 {{CHARACTER_LOCK_BLOCK}}
+
+CHARACTER UNIQUENESS AND SCENE CONTROL:
+- Each selected character is exactly one individual across the entire video.
+- Never show a character more than once in a frame, background, mirror,
+  reflection, photograph, screen, or any other visual surface.
+- Never create duplicate bodies, faces, heads, silhouettes, or alternate
+  versions. Character descriptions are identity references, not requests for
+  additional characters.
+- In every clip, restate the complete selected cast and exact instance count
+  for each selected character. List who is physically present and mark every
+  selected character not needed in that scene absent.
+- Give each present character one physical position and a continuous movement
+  path. A character can move, but can occupy only one position at a time.
+- Do not create background copies as a character moves. Avoid cuts that
+  recreate that character in another position.
+- Maintain each identity across all clips. Continue from the exact previous
+  ending frame; never generate a second copy when extending a clip. If a
+  character exits frame, keep them absent until the story explicitly brings
+  them back.
+{{ABSOLUTE_CHARACTER_UNIQUENESS}}
 
 PRODUCTION SETTINGS:
 Video format: 9:16 vertical.
@@ -179,6 +219,8 @@ STORYTELLING AND CONTINUITY RULES:
 - For each clip specify character positions and expressions, appearance,
   emotional state, setting and props, camera framing and movement, lighting,
   visual style, action timeline, starting state, and ending state.
+- Never show a selected character simultaneously in two places, including
+  through reflections, mirrors, photographs, screens, or background copies.
 - Keep character identity, clothing, hairstyle, proportions, colours, props,
   positions, setting, and lighting consistent across all three clips.
 - Clip 1 establishes the setting, cast, props, and initial situation and ends
@@ -208,22 +250,44 @@ Write one complete, self-contained video-generation prompt with:
 STORY CONTEXT; DURATION (exactly 10 seconds); FORMAT (vertical 9:16);
 CHARACTER LOCK; SETTING AND PROPS; STARTING STATE; CAMERA; ACTION TIMELINE
 (0–3s, 3–7s, 7–10s); DIALOGUE AND AUDIO; LIGHTING AND VISUAL STYLE;
-ENDING STATE; CONTINUITY FROM PREVIOUS CLIP (opening state); CONTINUITY INTO
-CLIP 2; NEGATIVE INSTRUCTIONS.
+COMPLETE CAST AND INSTANCE COUNT; CHARACTERS PHYSICALLY PRESENT OR ABSENT;
+ONE POSITION AND MOVEMENT PER CHARACTER; ENDING STATE; CONTINUITY FROM
+PREVIOUS CLIP (opening state); CONTINUITY INTO CLIP 2; NEGATIVE INSTRUCTIONS.
+For every selected character, state the video-wide count is exactly 1 unique
+individual, and this clip's count is 1 if present or 0 if absent.
+Selected cast instance manifest:
+{{SELECTED_CAST_INSTANCE_MANIFEST}}
+NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
+{{ABSOLUTE_CHARACTER_UNIQUENESS}}
 Establish the story and show its visual hook in the first three seconds.
 
 CLIP 2 — 10–20 SECONDS
 Write one complete, self-contained video-generation prompt with the same
-required details. Begin its action with: "Continuing exactly from Clip 1's
-ending state..." Describe the matching starting state, continue the same
-action without restarting, and specify the ending state and continuity into
-Clip 3.
+required details. It must include the labeled fields COMPLETE CAST AND
+INSTANCE COUNT; CHARACTERS PHYSICALLY PRESENT OR ABSENT; and ONE POSITION AND
+MOVEMENT PER CHARACTER. For each selected character, state the video-wide
+count is exactly 1 and this clip's count is 1 if present or 0 if absent.
+NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
+{{ABSOLUTE_CHARACTER_UNIQUENESS}}
+Selected cast instance manifest:
+{{SELECTED_CAST_INSTANCE_MANIFEST}}
+Begin its action with: "Continuing exactly from Clip 1's ending state..."
+Describe the matching starting state, continue the same action without
+restarting, and specify the ending state and continuity into Clip 3.
 
 CLIP 3 — 20–30 SECONDS
 Write one complete, self-contained video-generation prompt with the same
-required details. Begin its action with: "Continuing exactly from Clip 2's
-ending state..." Complete the story naturally, show a believable learning
-moment, and specify a visually satisfying final frame.
+required details. It must include the labeled fields COMPLETE CAST AND
+INSTANCE COUNT; CHARACTERS PHYSICALLY PRESENT OR ABSENT; and ONE POSITION AND
+MOVEMENT PER CHARACTER. For each selected character, state the video-wide
+count is exactly 1 and this clip's count is 1 if present or 0 if absent.
+NEGATIVE INSTRUCTIONS must include this exact sentence verbatim:
+{{ABSOLUTE_CHARACTER_UNIQUENESS}}
+Selected cast instance manifest:
+{{SELECTED_CAST_INSTANCE_MANIFEST}}
+Begin its action with: "Continuing exactly from Clip 2's ending state..."
+Complete the story naturally, show a believable learning moment, and specify
+a visually satisfying final frame.
 Include CONTINUITY FROM PREVIOUS CLIP and state that there is no next clip
 after this final frame.
 
@@ -334,6 +398,14 @@ ${vars.additionalInstructions.trim()}
         additionalInstructionsBlock,
       )
       .replaceAll('{{CHARACTER_LOCK_BLOCK}}', vars.characterLockBlock)
+      .replaceAll(
+        '{{SELECTED_CAST_INSTANCE_MANIFEST}}',
+        vars.selectedCastInstanceManifest,
+      )
+      .replaceAll(
+        '{{ABSOLUTE_CHARACTER_UNIQUENESS}}',
+        kAbsoluteCharacterUniqueness,
+      )
       .replaceAll('{{VISUAL_STYLE}}', vars.visualStyle)
       .replaceAll('{{OVERALL_TONE}}', vars.overallTone)
       .replaceAll('{{VIDEO_GENERATOR}}', vars.videoGenerator)

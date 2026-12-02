@@ -393,7 +393,7 @@ On-screen text: "Little habits. Big memories."
           overallTone: 'Playful',
         );
 
-        expect(vars.characterLockBlock, contains('No valid named characters'));
+        expect(vars.characterLockBlock, contains('Selected cast: none'));
         expect(
           vars.characterLockBlock,
           isNot(contains('Approved characters: Ria')),
@@ -435,6 +435,113 @@ On-screen text: "Little habits. Big memories."
         }
       },
     );
+  });
+
+  group('Clip character uniqueness and scene composition', () {
+    test(
+      'each clip repeats exact cast counts, presence, and position rules',
+      () {
+        final castCases = [
+          const ['Ria'],
+          const ['Ria', 'Rio'],
+          const ['Ria', 'Rio', 'Cuty'],
+          kCharacterNames,
+        ];
+
+        for (final cast in castCases) {
+          final rendered = renderVideoMasterPrompt(
+            VideoPromptVariables(
+              storyTitle: 'Character continuity',
+              storyIdea: 'Selected characters solve a small everyday problem.',
+              realLifeProblem: 'A toy is out of reach.',
+              learningOutcome: 'Ask for help safely.',
+              selectedCharacters: cast,
+              visualStyle: '3D',
+              overallTone: 'Warm',
+            ),
+          );
+          final headers = kVideoClipHeaderPattern.allMatches(rendered).toList();
+
+          expect(headers.length, 3);
+          expect(
+            rendered,
+            contains('Character descriptions are identity references'),
+          );
+
+          for (var index = 0; index < headers.length; index++) {
+            final end = index + 1 < headers.length
+                ? headers[index + 1].start
+                : rendered.length;
+            final clipInstructions = rendered.substring(
+              headers[index].end,
+              end,
+            );
+            final normalizedInstructions = clipInstructions.replaceAll(
+              RegExp(r'\s+'),
+              ' ',
+            );
+
+            expect(
+              normalizedInstructions,
+              contains('COMPLETE CAST AND INSTANCE COUNT'),
+            );
+            expect(
+              normalizedInstructions,
+              contains('CHARACTERS PHYSICALLY PRESENT OR ABSENT'),
+            );
+            expect(
+              normalizedInstructions,
+              contains('ONE POSITION AND MOVEMENT PER CHARACTER'),
+            );
+            expect(
+              normalizedInstructions,
+              contains(kAbsoluteCharacterUniqueness),
+            );
+            for (final character in cast) {
+              expect(
+                normalizedInstructions,
+                contains(
+                  '$character: exactly 1 unique individual across the entire '
+                  'video; in each scene: exactly 1 if present, otherwise 0; '
+                  'this clip: 1 if present, otherwise 0 (absent).',
+                ),
+              );
+            }
+          }
+        }
+      },
+    );
+
+    test('empty cast is explicitly absent in every clip', () {
+      final rendered = renderVideoMasterPrompt(
+        VideoPromptVariables(
+          storyTitle: 'No cast',
+          storyIdea: 'Show the setting and props.',
+          realLifeProblem: 'Not specified.',
+          learningOutcome: 'Not specified.',
+          selectedCharacters: const [],
+          visualStyle: '3D',
+          overallTone: 'Warm',
+        ),
+      );
+      final headers = kVideoClipHeaderPattern.allMatches(rendered).toList();
+
+      expect(headers.length, 3);
+      for (var index = 0; index < headers.length; index++) {
+        final end = index + 1 < headers.length
+            ? headers[index + 1].start
+            : rendered.length;
+        final clipInstructions = rendered.substring(headers[index].end, end);
+        expect(
+          clipInstructions,
+          contains('Selected cast: none; zero selected individuals'),
+        );
+        expect(
+          clipInstructions,
+          contains('no characters may be physically present'),
+        );
+      }
+    });
   });
 
   group('Regression: Story-specific dialogue and actions', () {
