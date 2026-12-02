@@ -199,18 +199,28 @@ class GeminiVideoScreen extends StatelessWidget {
                 context: context,
                 title: 'Master 30-Second Reel (3 Clips)',
                 modelName: 'gemini-3.8-flash',
-                generationConfig: kVideoGenConfig,
+                generationConfig: kVideoPromptTextGenConfig,
                 useSheet: true,
                 onSend: () async {
-                  return geminiText(prompt, apiKey: key);
+                  return geminiText(
+                    prompt,
+                    apiKey: key,
+                    responseMimeType: null,
+                  );
                 },
               );
 
               // Use centralized parser for both HookIdea and manual paths
-              final result = generator.parseResponse(text, idea);
+              final result = generator.parseResponse(
+                text,
+                idea,
+                requiredCharacters: characters,
+              );
 
               if (result.validationErrors.isNotEmpty) {
-                throw Exception('Validation failed: ${result.validationErrors.join('; ')}');
+                throw Exception(
+                  'Validation failed: ${result.validationErrors.join('; ')}',
+                );
               }
 
               if (result.parts.isEmpty) {
@@ -269,7 +279,7 @@ class GeminiVideoScreen extends StatelessWidget {
               context: context,
               title: 'Master 30-Second Reel (3 Clips)',
               modelName: 'gemini-3.8-flash',
-              generationConfig: kVideoGenConfig,
+              generationConfig: kVideoPromptTextGenConfig,
             );
           },
     );

@@ -1,5 +1,4 @@
 import 'characters.dart';
-import 'brand_system.dart';
 
 /// A concise hook idea source-of-truth for the master prompt.
 ///
@@ -63,55 +62,72 @@ class VideoPromptVariables {
   });
 
   /// Only the selected characters that exist in the character library.
-  /// Unknown names are dropped rather than silently rendered as
-  /// 'standard character appearance'.
+  /// Unknown names are dropped and duplicate selections are removed.
   List<String> get validCharacters =>
-      selectedCharacters.where(kCharacterNames.contains).toList();
+      selectedCharacters.where(kCharacterNames.contains).toSet().toList();
+
+  List<String> get invalidCharacters => selectedCharacters
+      .where((name) => !kCharacterNames.contains(name))
+      .toSet()
+      .toList();
 
   /// Character descriptions for the valid characters only, joined by newline.
   String get characterDescriptions =>
       validCharacters.map(characterDescription).join('\n');
 
-  /// Build the CHARACTER LOCK block dynamically from [validCharacters].
-  /// Uses [CharacterLibrary.characterLockFor] when reference images are
-  /// available, otherwise falls back to the description-based lock.
+  /// Build a character lock from references or exact library descriptions.
   String get characterLockBlock {
-    final cast = validCharacters
-        .map((name) => CharacterLibrary.all.firstWhere(
-              (c) => c.name == name,
-              orElse: () => CharacterLibrary.ria,
-            ))
-        .toList();
-    return CharacterLibrary.characterLockFor(cast);
+    if (validCharacters.isEmpty) {
+      final rejected = invalidCharacters.isEmpty
+          ? ''
+          : '\nUnrecognized selections (do not depict or replace): ${invalidCharacters.join(', ')}';
+      return '''
+CHARACTER LOCK
+No valid named characters are selected.$rejected
+Do not silently substitute another character, including Ria. Use only people
+explicitly required by the supplied story; if it names no valid character,
+keep the visuals focused on the setting and props.''';
+    }
+
+    final selectedNames = validCharacters.join(', ');
+    final appearanceRules = hasReferenceImages
+        ? '''
+Use the attached reference images as the definitive references for $selectedNames.
+Match their exact face, identity, clothing, hairstyle, proportions, colours, and
+distinguishing features in every clip. Do not redesign them.'''
+        : '''
+Use these exact character-library descriptions in every clip:
+${validCharacters.map((name) => '$name: ${characterDescription(name)}').join('\n')}
+Preserve each character's exact face, clothing, hairstyle, proportions, colours,
+and distinguishing features in all three clips.''';
+    final rejected = invalidCharacters.isEmpty
+        ? ''
+        : '\nUnrecognized selections (do not depict or replace): ${invalidCharacters.join(', ')}';
+
+    return '''
+CHARACTER LOCK
+Approved characters: $selectedNames$rejected
+$appearanceRules
+Only approved characters and people explicitly required by the supplied story
+may appear. Never invent or duplicate a character.''';
   }
 }
 
 /// The full Gemini Video Master Prompt template.
 ///
-/// This template produces a 30-second vertical Reel in 3 connected 10-second
-/// clips. It encodes all brand, safety, continuity, and story-accuracy rules.
-/// The JSON schema is fixed and must NOT be changed.
+/// This template produces exactly three connected 10-second video prompts.
 const String kGeminiVideoMasterPrompt = '''
 ROLE AND OBJECTIVE
 
-You are an expert short-form video director, preschool storytelling scriptwriter,
-social media content strategist, and AI video prompt engineer.
+You are an expert AI video director and preschool storytelling scriptwriter
+for Fun Learning With Palak.
 
-Your task is to transform the provided story idea into a complete, emotionally
-engaging, ready-to-produce 30-second vertical video Reel for the brand
-"Fun Learning With Palak".
+Transform the supplied story into exactly three independently copy-paste-ready
+AI video generation prompts. The three consecutive 10-second clips together
+form one continuous 30-second, vertical 9:16 Reel. Return video prompts only.
 
-The final Reel must tell a clear, relatable story with a meaningful takeaway.
-It should feel like a professionally directed short film, not a collection of
-unrelated AI-generated scenes.
-
-The video consists of three consecutive 10-second clips:
-- Part 1: 0-10 seconds — Hook and story setup.
-- Part 2: 10-20 seconds — Core action and conflict.
-- Part 3: 20-30 seconds — Resolution and call to action.
-
-The clips will be generated sequentially using AI video generation and video
-extension tools. Therefore, continuity between clips is essential.
+Each clip prompt must be self-contained. Clips 2 and 3 will be generated from
+the preceding clip's final frame, so describe the exact visual continuity.
 
 STORY INPUT:
 Story title: {{STORY_TITLE}}
@@ -121,31 +137,13 @@ Learning outcome: {{LEARNING_OUTCOME}}
 {{STORY_HOOK_BLOCK}}
 {{ADDITIONAL_INSTRUCTIONS_BLOCK}}
 Target audience: Indian parents and caregivers of children aged 1-4.
-Primary objective: Create a relatable, engaging, visually understandable
-story that parents will want to watch, share, or save.
+Keep the story emotionally engaging, visually understandable, and appropriate
+for this audience.
 
 BRAND AND CHARACTER SETTINGS:
 Brand name: Fun Learning With Palak
 Brand tagline: Little stories, big lessons.
-Characters available: {{SELECTED_CHARACTERS}}
-
-{{CHARACTER_DESC_SECTION}}
-{{REF_IMAGE_INSTRUCTION}}
-
-Character consistency rules:
-1. Use the supplied references as the authoritative source for character identity.
-2. Preserve each character's appearance, clothing, colors, hairstyle,
-   proportions, and distinguishing features across all three clips.
-3. Do not invent new character appearances or change established designs.
-4. Only include characters needed for the story.
-5. Do not introduce unexplained characters or props between clips.
-6. Keep facial expressions and body movements natural, expressive, and
-   suitable for preschool storytelling.
-7. If a character appears in multiple clips, maintain the same identity
-   and appearance.
-8. Apply any character-specific physical details (e.g. glasses, distinctive marks)
-   only when they are part of that character's supplied description — do not invent
-   or remove them based on the default cast.
+{{CHARACTER_LOCK_BLOCK}}
 
 PRODUCTION SETTINGS:
 Video format: 9:16 vertical.
@@ -154,29 +152,12 @@ Clip duration: 10 seconds per clip.
 Visual style: {{VISUAL_STYLE}}
 Overall tone: {{OVERALL_TONE}}
 Language: {{LANGUAGE}}
-Narration style: Warm, conversational, emotionally expressive, and easy
-to understand.
-Visual approach: Story-driven animation with clear actions, readable
-expressions, natural movement, and visually meaningful details.
 Video generator: {{VIDEO_GENERATOR}}
-Target duration of spoken narration: Three short narration sections
-that fit their respective 10-second clips.
-Text overlays: Short, readable, high-contrast text suitable for a mobile
-screen. Each part MUST include an "on_screen_text" field specifying what text
-the editor will overlay for sound-off viewing. The video model itself must NOT
-render text — use the on_screen_text field only to inform the editor's
-post-generation overlay.
 
-ON-SCREEN TEXT — THREE SEPARATE THINGS, NEVER MIXED:
-1. GENERATED VIDEO FRAMES: render NONE. The video model must NOT render
-   text — no captions, titles, subtitles, speech bubbles, readable signs,
-   logos or watermarks. Text is added later in the editor.
-2. SPOKEN DIALOGUE: what the characters say out loud, in {{LANGUAGE}}.
-   This is audio, not graphics — it is never rendered as on-screen text.
-3. EDITOR-ONLY OVERLAYS (editor metadata): actual story-specific text the
-   editor adds post-generation for sound-off viewing, stored in the
-   on_screen_text field only. This is editor metadata — the video model must
-   NOT draw it. The editor's caption renderer adds it later.
+TEXT-FREE VIDEO:
+Render no visible text in any frame: no captions, subtitles, titles, speech
+bubbles, readable signs, logos, watermarks, labels, or other text. Do not add editor metadata,
+overlay instructions, or text-overlay fields. Spoken dialogue is audio only and is allowed.
 
 {{STORY_ACCURACY_RULES}}
 
@@ -188,91 +169,72 @@ ON-SCREEN TEXT — THREE SEPARATE THINGS, NEVER MIXED:
 
 {{SAFETY_RULES}}
 
-STORYTELLING RULES:
-A. Start with a strong visual hook — the first three seconds must
-   communicate an interesting situation immediately. Avoid generic
-   introductions. The opening must make sense even when viewed without
-   sound.
-B. Use a real-life preschool situation built around the supplied problem.
-C. Give the story a clear progression: something happens, the character
-   reacts, tries something, faces a complication, discovers a resolution.
-D. Keep the lesson natural — do not turn the ending into a long lecture.
-   Prefer showing the character learning through action or dialogue.
-E. Keep the story age-appropriate for children aged 1-4 and their
-   caregivers.
+STORYTELLING AND CONTINUITY RULES:
+- Preserve the selected idea's central problem, twist, resolution, and lesson.
+- Use a strong visual hook in Clip 1's first three seconds.
+- Keep actions, reactions, and outcomes believable for preschool children.
+- Keep adult dialogue natural Hindi/Hinglish and child dialogue short,
+  simple, age-appropriate Hinglish. Use no dialogue when silence serves
+  the visual story better.
+- For each clip specify character positions and expressions, appearance,
+  emotional state, setting and props, camera framing and movement, lighting,
+  visual style, action timeline, starting state, and ending state.
+- Keep character identity, clothing, hairstyle, proportions, colours, props,
+  positions, setting, and lighting consistent across all three clips.
+- Clip 1 establishes the setting, cast, props, and initial situation and ends
+  on a precise visual state.
+- Clip 2 starts exactly from Clip 1's ending state and continues the same
+  action. Do not restart the story. State its precise ending frame.
+- Clip 3 starts exactly from Clip 2's ending state, completes the story with
+  a realistic resolution and learning moment, and ends on a satisfying frame.
+- No teleporting, unexplained prop changes, outfit changes, or scene resets.
+- No extra characters, unrelated story details, or changes to the supplied
+  story's central concept.
 
-VIDEO CONTINUITY RULES:
-The three clips must look like consecutive sections of the same video.
-For every clip, explicitly define starting character positions, character
-appearances and clothing, setting and important props, current action,
-camera position and movement, lighting and visual style, emotional
-state of each important character, and the exact visual state at the
-end of the clip.
-For Part 2, begin with: "Continuing seamlessly from the final frame
-of Clip 1..."
-For Part 3, begin with: "Continuing directly from the final frame
-of Clip 2..."
-Do not restart the story at the beginning of Parts 2 or 3.
-Do not teleport characters, change clothing, or move objects without
-explanation.
+SAFETY:
+Never depict unsafe behaviour as entertainment. Avoid choking hazards,
+climbing on unstable furniture, small objects near babies under 3, and
+fear-based situations. Adults handle flames, fireworks, matches, sparklers,
+and candles; children stay at a genuinely safe distance. Never reward an
+unsafe action. Show safe, realistic parenting.
 
-REQUIRED OUTPUT FORMAT
+REQUIRED OUTPUT — RETURN ONLY THESE THREE SECTIONS:
+No introductory explanation or conclusion. Do not return JSON, code fences,
+captions, hashtags, pin comments, calls to action, posting kits, or social
+media metadata.
 
-Return ONLY valid JSON:
+CLIP 1 — 0–10 SECONDS
+Write one complete, self-contained video-generation prompt with:
+STORY CONTEXT; DURATION (exactly 10 seconds); FORMAT (vertical 9:16);
+CHARACTER LOCK; SETTING AND PROPS; STARTING STATE; CAMERA; ACTION TIMELINE
+(0–3s, 3–7s, 7–10s); DIALOGUE AND AUDIO; LIGHTING AND VISUAL STYLE;
+ENDING STATE; CONTINUITY FROM PREVIOUS CLIP (opening state); CONTINUITY INTO
+CLIP 2; NEGATIVE INSTRUCTIONS.
+Establish the story and show its visual hook in the first three seconds.
 
-{
-      "story_title": "short title",
-      "story_foundation": "2-3 sentences describing the complete story arc",
-      "caption": "Short engaging caption for social media",
-      "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4", "#tag5"],
-      "pin_comment": "Engaging question or call-to-action to pin",
-      "parts": [
-    {
-      "part_number": 1,
-      "purpose": "What story beat this part communicates",
-      "setting": "Location, background, lighting, props",
-      "starting_state": "Character positions and expressions at START",
-      "action_0_4s": "Specific action in first 4 seconds",
-      "action_4_8s": "Continuation in seconds 4-8",
-      "action_8_10s": "Complete this beat, establish transition",
-      "dialogue": "Exact Hinglish dialogue if required, or empty",
-      "text_overlay": "On-screen text for sound-off viewers, max 2 short lines",
-      "ending_state": "Character positions at END of this clip",
-      "continuity_from": "Opening state for Part 1",
-      "continuity_into": "Ending state for next part",
-      "negative_instructions": "No duplicate characters, no identity changes, no outfit changes, no distorted anatomy, no blurry faces",
-      "full_prompt": "Complete copy-paste-ready video generation prompt"
-    }
-  ]
-}
+CLIP 2 — 10–20 SECONDS
+Write one complete, self-contained video-generation prompt with the same
+required details. Begin its action with: "Continuing exactly from Clip 1's
+ending state..." Describe the matching starting state, continue the same
+action without restarting, and specify the ending state and continuity into
+Clip 3.
 
-RULES FOR full_prompt:
-Each full_prompt must include:
-- TITLE, PART number, DURATION (exactly 10 seconds), FORMAT (vertical 9:16)
-- STORY CONTEXT
-- THIS PART'S PURPOSE
-- CHARACTER LOCK with exact descriptions
-- SCENE AND SETTING
-- STARTING STATE
-- CAMERA (opening framing, movement, ending framing)
-- ACTION TIMELINE (0-4s, 4-8s, 8-10s)
-- DIALOGUE AND AUDIO in {{LANGUAGE}}
-- ON-SCREEN TEXT OVERLAYS are editor metadata only (on_screen_text field) — NOT rendered in video
-- CONTINUITY FROM PREVIOUS PART
-- CONTINUITY INTO NEXT PART
-- VISUAL STYLE
-- NEGATIVE INSTRUCTIONS
+CLIP 3 — 20–30 SECONDS
+Write one complete, self-contained video-generation prompt with the same
+required details. Begin its action with: "Continuing exactly from Clip 2's
+ending state..." Complete the story naturally, show a believable learning
+moment, and specify a visually satisfying final frame.
+Include CONTINUITY FROM PREVIOUS CLIP and state that there is no next clip
+after this final frame.
 
-Every part must have a non-empty dialogue or text_overlay so the video
-is engaging with or without sound.
-
-Return exactly 3 parts.
+Each clip section must contain a detailed prompt, not a summary or placeholder.
+Return exactly three clip sections in the order shown above.
 ''';
 
 /// The individual rule blocks substituted into the template.
 const String kStoryAccuracyRules = '''
-STORY ACCURACY (the selected HookIdea is the source of truth):
-- Preserve the hook's central problem, twist, resolution, and lesson exactly.
+STORY ACCURACY (the selected story idea is the source of truth):
+- Preserve the idea's central problem, twist, resolution, and lesson exactly.
 - Do not introduce contradictory events, unrelated characters, or a different moral.
 - If the hook describes a specific object, action, or setting, use it — do not swap it for a generic stand-in.
 ''';
@@ -288,8 +250,9 @@ const String kContinuityRules = '''
 CLIP CONTINUITY:
 - Define the exact starting state and exact ending state for every clip: character positions, expressions, props, and background.
 - Each next clip must continue from the previous clip's ending state — no teleporting, no unexplained outfit or prop changes.
-- Part 2 begins with: "Continuing seamlessly from the final frame of Clip 1..."
-- Part 3 begins with: "Continuing directly from the final frame of Clip 2..."
+- Clip 2 begins with: "Continuing exactly from Clip 1's ending state..."
+- Clip 3 begins with: "Continuing exactly from Clip 2's ending state..."
+- Do not restart the story at the beginning of Clips 2 or 3.
 ''';
 
 const String kDialogueActionRules = '''
@@ -310,8 +273,8 @@ SAFETY (overrides any conflicting idea field):
 
 /// Formats a saved, story-specific prompt as source material for the master prompt.
 ///
-/// The master prompt continues to control brand, character, safety, and output
-/// format. This block controls the story's events, order, setting, and dialogue.
+/// The master prompt controls the video-only output and safety rules. This block
+/// preserves supplied story events, order, setting, and dialogue.
 String buildStorySpecificPromptBlock(String storySpecificPrompt) {
   final storyPrompt = storySpecificPrompt.trim();
   if (storyPrompt.isEmpty) return '';
@@ -325,24 +288,16 @@ STORY-SPECIFIC PRECEDENCE:
   emotional beats, and ending. Do not replace them with a generic story.
 - Adapt the supplied scenes to the master's three connected 10-second clips,
   keeping every important story beat in order. Do not add or omit story events.
-- Keep any supplied on-screen wording exact in the output's editor-metadata fields,
-  but do not render text in the video.
+- Any supplied text or overlay wording is story context only; never render it as
+visible text, do not render text in the video, or return it as editor metadata.
 - This source supplies story content, not a replacement for the master's brand,
-  character-consistency, safety, or JSON-output rules. If a direction conflicts,
+ character-consistency, safety, or video-only output rules. If a direction conflicts,
   follow the master rule while preserving the story's safe intent.
 ''';
 }
 
 /// Renders the master prompt by replacing {{...}} placeholders.
 String renderVideoMasterPrompt(VideoPromptVariables vars) {
-  final charDescSection = vars.hasReferenceImages
-      ? ''
-      : 'Character descriptions:\n${vars.characterDescriptions}';
-
-  final refImageInstruction = vars.hasReferenceImages
-      ? 'Use the attached reference images as the definitive character references. Preserve each character\'s exact face, identity, hairstyle, clothing, colours, and proportions. Do not redesign or replace characters.'
-      : 'Use the supplied character descriptions as the authoritative references.';
-
   // Build the STORY_HOOK_BLOCK if a hook is provided
   final storyHookBlock = vars.storyHook != null
       ? '''
@@ -360,7 +315,8 @@ Ending beat: ${vars.storyHook!.endingBeat}
       : '';
 
   // Build the ADDITIONAL_INSTRUCTIONS_BLOCK if provided
-  final additionalInstructionsBlock = vars.additionalInstructions.trim().isNotEmpty
+  final additionalInstructionsBlock =
+      vars.additionalInstructions.trim().isNotEmpty
       ? '''
 ADDITIONAL USER INSTRUCTIONS (supplement the story, do not override safety/character/story rules):
 ${vars.additionalInstructions.trim()}
@@ -373,10 +329,11 @@ ${vars.additionalInstructions.trim()}
       .replaceAll('{{REAL_LIFE_PROBLEM}}', vars.realLifeProblem)
       .replaceAll('{{LEARNING_OUTCOME}}', vars.learningOutcome)
       .replaceAll('{{STORY_HOOK_BLOCK}}', storyHookBlock)
-      .replaceAll('{{ADDITIONAL_INSTRUCTIONS_BLOCK}}', additionalInstructionsBlock)
-      .replaceAll('{{SELECTED_CHARACTERS}}', vars.validCharacters.join(', '))
-      .replaceAll('{{CHARACTER_DESC_SECTION}}', charDescSection)
-      .replaceAll('{{REF_IMAGE_INSTRUCTION}}', refImageInstruction)
+      .replaceAll(
+        '{{ADDITIONAL_INSTRUCTIONS_BLOCK}}',
+        additionalInstructionsBlock,
+      )
+      .replaceAll('{{CHARACTER_LOCK_BLOCK}}', vars.characterLockBlock)
       .replaceAll('{{VISUAL_STYLE}}', vars.visualStyle)
       .replaceAll('{{OVERALL_TONE}}', vars.overallTone)
       .replaceAll('{{VIDEO_GENERATOR}}', vars.videoGenerator)
@@ -388,36 +345,134 @@ ${vars.additionalInstructions.trim()}
       .replaceAll('{{SAFETY_RULES}}', kSafetyRules);
 }
 
-/// Validation result for a rendered video master prompt's JSON output.
+/// Validation result for generated video prompt text.
 class MasterPromptValidation {
   final bool isValid;
   final List<String> errors;
 
   const MasterPromptValidation({required this.isValid, required this.errors});
 
-  static MasterPromptValidation valid() => const MasterPromptValidation(isValid: true, errors: []);
-  static MasterPromptValidation invalid(List<String> errors) => MasterPromptValidation(isValid: false, errors: errors);
+  static MasterPromptValidation valid() =>
+      const MasterPromptValidation(isValid: true, errors: []);
+  static MasterPromptValidation invalid(List<String> errors) =>
+      MasterPromptValidation(isValid: false, errors: errors);
 
   @override
   String toString() => isValid ? 'VALID' : 'INVALID: ${errors.join("; ")}';
 }
 
-/// Validates a parsed JSON map from the master prompt output.
-///
-/// Pure Dart — no API calls. Checks the schema required by the prompt.
+final RegExp kVideoClipHeaderPattern = RegExp(
+  r'^CLIP\s+([1-3])\s*[—–-]\s*(0\s*[–-]\s*10|10\s*[–-]\s*20|20\s*[–-]\s*30)\s+SECONDS\s*$',
+  caseSensitive: false,
+  multiLine: true,
+);
+
+/// Validates the plain-text three-clip response. No API calls are made.
+MasterPromptValidation validateVideoMasterPromptText(
+  String text, {
+  List<String> requiredCharacters = const [],
+}) {
+  final errors = <String>[];
+  if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
+    return MasterPromptValidation.invalid([
+      'Expected plain-text video prompts, not JSON.',
+    ]);
+  }
+
+  final headers = kVideoClipHeaderPattern.allMatches(text).toList();
+  if (headers.length != 3) {
+    errors.add('Expected exactly 3 clip sections, found ${headers.length}.');
+  }
+
+  const expectedRanges = ['0–10', '10–20', '20–30'];
+  for (var index = 0; index < headers.length; index++) {
+    final match = headers[index];
+    final clipNumber = int.parse(match.group(1)!);
+    final range = match
+        .group(2)!
+        .replaceAll(RegExp(r'\s'), '')
+        .replaceAll('-', '–');
+    if (clipNumber != index + 1) {
+      errors.add('Clip sections must be ordered 1, 2, 3.');
+    }
+    if (range != expectedRanges[clipNumber - 1]) {
+      errors.add('Clip $clipNumber has an incorrect time range.');
+    }
+
+    final end = index + 1 < headers.length
+        ? headers[index + 1].start
+        : text.length;
+    final clipText = text.substring(match.end, end).trim();
+    if (clipText.length < 160) {
+      errors.add(
+        'Clip $clipNumber prompt is empty or not sufficiently detailed.',
+      );
+    }
+    if (!RegExp(r'DURATION', caseSensitive: false).hasMatch(clipText) ||
+        !RegExp(r'10\s*seconds', caseSensitive: false).hasMatch(clipText)) {
+      errors.add('Clip $clipNumber must specify a 10-second duration.');
+    }
+    if (!RegExp(r'FORMAT', caseSensitive: false).hasMatch(clipText) ||
+        !RegExp(r'vertical', caseSensitive: false).hasMatch(clipText) ||
+        !clipText.contains('9:16')) {
+      errors.add('Clip $clipNumber must specify vertical 9:16 format.');
+    }
+    if (requiredCharacters.isNotEmpty &&
+        !RegExp(r'CHARACTER LOCK', caseSensitive: false).hasMatch(clipText)) {
+      errors.add('Clip $clipNumber is missing its character lock.');
+    }
+    for (final character in requiredCharacters) {
+      if (!clipText.contains(character)) {
+        errors.add('Clip $clipNumber character lock is missing "$character".');
+      }
+    }
+    if (clipNumber == 2 &&
+        !RegExp(
+          r'continuing exactly from clip 1.s ending state',
+          caseSensitive: false,
+        ).hasMatch(clipText)) {
+      errors.add('Clip 2 must explicitly continue from Clip 1.');
+    }
+    if (clipNumber == 3 &&
+        !RegExp(
+          r'continuing exactly from clip 2.s ending state',
+          caseSensitive: false,
+        ).hasMatch(clipText)) {
+      errors.add('Clip 3 must explicitly continue from Clip 2.');
+    }
+  }
+
+  return errors.isEmpty
+      ? MasterPromptValidation.valid()
+      : MasterPromptValidation.invalid(errors);
+}
+
+/// Validates historical JSON responses for saved-prompt compatibility only.
+@Deprecated('Use validateVideoMasterPromptText for the current video workflow.')
 MasterPromptValidation validateVideoMasterPromptJson(
   Map<String, dynamic> json, {
-  List<String> validCharacterNames = const ['Ria', 'Rio', 'Cuty', 'Robot', 'Mumma', 'Papa', 'Daadi', 'Teacher'],
+  List<String> validCharacterNames = const [
+    'Ria',
+    'Rio',
+    'Cuty',
+    'Robot',
+    'Mumma',
+    'Papa',
+    'Daadi',
+    'Teacher',
+  ],
   String? storyTitle,
   String? storyIdea,
 }) {
   final errors = <String>[];
 
   // Top-level fields
-  if (json['story_title'] == null || json['story_title'].toString().trim().isEmpty) {
+  if (json['story_title'] == null ||
+      json['story_title'].toString().trim().isEmpty) {
     errors.add('Missing or empty story_title');
   }
-  if (json['story_foundation'] == null || json['story_foundation'].toString().trim().isEmpty) {
+  if (json['story_foundation'] == null ||
+      json['story_foundation'].toString().trim().isEmpty) {
     errors.add('Missing or empty story_foundation');
   }
   if (json['parts'] == null || json['parts'] is! List) {
@@ -440,11 +495,19 @@ MasterPromptValidation validateVideoMasterPromptJson(
     }
     // Fields that MUST be non-empty
     const nonEmptyFields = [
-      'part_number', 'purpose', 'setting', 'starting_state',
-      'action_0_4s', 'action_4_8s', 'action_8_10s',
-      'text_overlay', 'ending_state',
-      'continuity_from', 'continuity_into',
-      'negative_instructions', 'full_prompt',
+      'part_number',
+      'purpose',
+      'setting',
+      'starting_state',
+      'action_0_4s',
+      'action_4_8s',
+      'action_8_10s',
+      'text_overlay',
+      'ending_state',
+      'continuity_from',
+      'continuity_into',
+      'negative_instructions',
+      'full_prompt',
     ];
     // dialogue can be empty
     for (final field in nonEmptyFields) {
@@ -460,27 +523,37 @@ MasterPromptValidation validateVideoMasterPromptJson(
     // Story-specific visual prompt check
     final fullPrompt = part['full_prompt']?.toString().trim() ?? '';
     if (fullPrompt.isEmpty) {
-      errors.add('Part ${i + 1}: full_prompt must be non-empty and story-specific');
+      errors.add(
+        'Part ${i + 1}: full_prompt must be non-empty and story-specific',
+      );
     } else if (fullPrompt.length < 30) {
       errors.add('Part ${i + 1}: full_prompt too short (likely a placeholder)');
     }
     // Character name validation in full_prompt
     if (fullPrompt.isNotEmpty && validCharacterNames.isNotEmpty) {
-      final hasValidChar = validCharacterNames.any((c) => fullPrompt.contains(c));
+      final hasValidChar = validCharacterNames.any(
+        (c) => fullPrompt.contains(c),
+      );
       if (!hasValidChar) {
-        errors.add('Part ${i + 1}: full_prompt does not mention any valid character');
+        errors.add(
+          'Part ${i + 1}: full_prompt does not mention any valid character',
+        );
       }
     }
     // text_overlay story-specific check
     final textOverlay = part['text_overlay']?.toString().trim() ?? '';
     if (textOverlay.isEmpty) {
-      errors.add('Part ${i + 1}: text_overlay must be non-empty and story-specific');
+      errors.add(
+        'Part ${i + 1}: text_overlay must be non-empty and story-specific',
+      );
     }
     // part_number should match
     if (part['part_number'] is int) {
       final pn = part['part_number'] as int;
       if (pn != i + 1) {
-        errors.add('Part ${i + 1}: part_number mismatch (expected ${i + 1}, got $pn)');
+        errors.add(
+          'Part ${i + 1}: part_number mismatch (expected ${i + 1}, got $pn)',
+        );
       }
     }
   }
@@ -489,12 +562,20 @@ MasterPromptValidation validateVideoMasterPromptJson(
   if (json['hashtags'] != null) {
     final tags = json['hashtags'];
     if (tags is List) {
-      final validTags = tags.whereType<String>().map((s) => s.trim()).where((s) => s.startsWith('#')).toList();
+      final validTags = tags
+          .whereType<String>()
+          .map((s) => s.trim())
+          .where((s) => s.startsWith('#'))
+          .toList();
       if (validTags.length != 5) {
-        errors.add('Expected exactly 5 hashtags starting with #, got ${validTags.length}');
+        errors.add(
+          'Expected exactly 5 hashtags starting with #, got ${validTags.length}',
+        );
       }
     }
   }
 
-  return errors.isEmpty ? MasterPromptValidation.valid() : MasterPromptValidation.invalid(errors);
+  return errors.isEmpty
+      ? MasterPromptValidation.valid()
+      : MasterPromptValidation.invalid(errors);
 }

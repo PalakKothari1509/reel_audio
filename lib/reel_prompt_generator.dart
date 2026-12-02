@@ -32,9 +32,7 @@ class ReelPromptGenerator {
     String? storyOverride,
   }) {
     final hasContentLibraryContext = ideaId != null || category != null;
-    final cast = (selectedCharacters ?? idea.defaultCast)
-        .where(kCharacterNames.contains)
-        .toList();
+    final cast = selectedCharacters ?? idea.defaultCast;
 
     final effectiveStory = (storyOverride != null && storyOverride.isNotEmpty)
         ? storyOverride
@@ -61,7 +59,12 @@ class ReelPromptGenerator {
       hasReferenceImages: hasReferenceImages,
       storyHook: _buildStoryHookSource(idea),
       additionalInstructions: [
-        _buildContentIdeaContext(idea, ideaId: ideaId, category: category),
+        _buildContentIdeaContext(
+          idea,
+          ideaId: ideaId,
+          category: category,
+          characters: cast,
+        ),
         additionalInstructions.trim(),
       ].where((block) => block.isNotEmpty).join('\n\n'),
     );
@@ -73,6 +76,7 @@ class ReelPromptGenerator {
     HookIdea idea, {
     String? ideaId,
     String? category,
+    required List<String> characters,
   }) {
     if (ideaId == null && category == null) return '';
 
@@ -88,7 +92,7 @@ Cover hook: ${sourceValue(idea.cover)}
 Opening hook: ${sourceValue(idea.opening)}
 Central concept / real-life problem: ${sourceValue(idea.problem)}
 Lesson or takeaway: ${sourceValue(idea.lesson)}
-Characters involved: ${sourceValue(idea.defaultCast.join(', '))}
+Characters involved: ${sourceValue(characters.join(', '))}
 Setting: ${sourceValue(idea.setting)}
 Production or visual detail: ${sourceValue(idea.sceneDetail)}
 Story dialogue: ${sourceValue(idea.dialogue)}
@@ -97,16 +101,13 @@ Parent inner thought: ${sourceValue(idea.innerThought)}
 Resolution / ending beat: ${sourceValue(idea.endingBeat)}
 Post format: ${sourceValue(idea.postFormat)}
 Content strategy: ${sourceValue(idea.strategy)}
-Existing caption direction: ${sourceValue(idea.caption)}
-Pinned comment and engagement direction: ${sourceValue(idea.pinnedComment)}
 Exact quote: ${sourceValue(idea.quote)}
 Sensory or visual detail: ${sourceValue(idea.detail)}
 Closing beat: ${sourceValue(idea.punchline)}
 
 Use this source context together with the story input and hook source above.
-Preserve the selected idea's central concept and use the caption and engagement
-fields as direction for the matching output sections. Do not treat missing
-source fields as permission to change the story.
+Preserve the selected idea's central concept and story details. Do not treat
+missing source fields as permission to change the story or add output sections.
 ${storyPromptBlock.isEmpty ? '' : '\n$storyPromptBlock'}''';
   }
 
@@ -149,18 +150,42 @@ ${storyPromptBlock.isEmpty ? '' : '\n$storyPromptBlock'}''';
     return '';
   }
 
-  /// Parses Gemini's JSON response into a structured result.
-  ///
-  /// Maintains compatibility with existing [GeminiVideoResult] consumers.
-  GeminiVideoResult parseResponse(String jsonText, String fallbackTitle) {
-    return GeminiVideoResult.parseReadyPrompt(jsonText, fallbackTitle);
+  /// Parses and validates Gemini's plain-text three-clip response.
+  GeminiVideoResult parseResponse(
+    String response,
+    String fallbackTitle, {
+    List<String> requiredCharacters = const [],
+  }) {
+    return GeminiVideoResult.parseVideoPromptText(
+      response,
+      fallbackTitle,
+      requiredCharacters: requiredCharacters
+          .where(kCharacterNames.contains)
+          .toSet()
+          .toList(),
+    );
   }
 
-  /// Validates a parsed JSON response against the Phase 10 schema.
-  ///
-  /// Returns null if valid, otherwise a list of validation errors.
-  List<String>? validateResponse(Map<String, dynamic> json) {
-    final validation = validateVideoMasterPromptJson(json);
+  /// Validates plain-text output for the current video workflow.
+  List<String>? validateResponse(
+    String response, {
+    List<String> requiredCharacters = const [],
+  }) {
+    final validation = validateVideoMasterPromptText(
+      response,
+      requiredCharacters: requiredCharacters
+          .where(kCharacterNames.contains)
+          .toSet()
+          .toList(),
+    );
+    if (validation.isValid) return null;
+    return validation.errors;
+  }
+
+  /// Validates historical JSON responses for compatibility tests and tooling.
+  @Deprecated('Use validateResponse with plain-text video prompts.')
+  List<String>? validateLegacyJsonResponse(Map<String, dynamic> response) {
+    final validation = validateVideoMasterPromptJson(response);
     if (validation.isValid) return null;
     return validation.errors;
   }
@@ -180,7 +205,7 @@ ${storyPromptBlock.isEmpty ? '' : '\n$storyPromptBlock'}''';
     bool hasReferenceImages = false,
     String language = 'Hinglish',
   }) {
-    final cast = selectedCharacters.where(kCharacterNames.contains).toList();
+    final cast = selectedCharacters;
 
     // Build a StoryHookSource from manual inputs
     final storyHook = StoryHookSource(

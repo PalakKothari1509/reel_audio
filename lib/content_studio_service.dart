@@ -83,21 +83,27 @@ Future<String> _geminiText(
   String? apiKey,
   double temperature = 0.7,
   int maxTokens = 8192,
+  String? responseMimeType = 'application/json',
   void Function(String message)? onWait,
 }) async {
   final key = (apiKey ?? '').trim().isNotEmpty ? apiKey!.trim() : geminiApiKey;
+  final generationConfig = <String, dynamic>{
+    'temperature': temperature,
+    'maxOutputTokens': maxTokens,
+    'thinkingConfig': {'thinkingBudget': 0},
+  };
+  if (responseMimeType != null) {
+    generationConfig['responseMimeType'] = responseMimeType;
+  }
   final body = jsonEncode({
-    'contents': [{'parts': [{'text': prompt}]}],
-    'generationConfig': {
-      'temperature': temperature,
-      'maxOutputTokens': maxTokens,
-      // The model spends thinking tokens out of the same budget, and a reply
-      // cut off mid-JSON will not parse. Measured on this key: with thinking
-      // on, a 1024 budget went 981 tokens to thinking and returned
-      // MAX_TOKENS with a truncated body.
-      'thinkingConfig': {'thinkingBudget': 0},
-      'responseMimeType': 'application/json',
-    },
+    'contents': [
+      {
+        'parts': [
+          {'text': prompt},
+        ],
+      },
+    ],
+    'generationConfig': generationConfig,
   });
 
   // Try the primary model first, then each fallback on 429. Each model has
@@ -114,7 +120,10 @@ Future<String> _geminiText(
 
     if (response.statusCode == 200) {
       final jsonBody = jsonDecode(response.body);
-      final text = jsonBody['candidates']?[0]?['content']?['parts']?[0]?['text'] as String? ?? '';
+      final text =
+          jsonBody['candidates']?[0]?['content']?['parts']?[0]?['text']
+              as String? ??
+          '';
       if (text.trim().isNotEmpty) return text;
       throw Exception('Gemini returned nothing.');
     }
@@ -164,6 +173,7 @@ Future<String> geminiText(
   String? apiKey,
   double temperature = 0.7,
   int maxTokens = 8192,
+  String? responseMimeType = 'application/json',
   void Function(String message)? onWait,
 }) {
   return _geminiText(
@@ -171,6 +181,7 @@ Future<String> geminiText(
     apiKey: apiKey,
     temperature: temperature,
     maxTokens: maxTokens,
+    responseMimeType: responseMimeType,
     onWait: onWait,
   );
 }
@@ -178,7 +189,10 @@ Future<String> geminiText(
 // ── Character block builder ───────────────────────────────────────────────────
 
 /// Builds the character lock section from canonical descriptions.
-String _characterBlock(List<String> characterNames, {bool hasReferenceImages = false}) {
+String _characterBlock(
+  List<String> characterNames, {
+  bool hasReferenceImages = false,
+}) {
   if (hasReferenceImages) {
     if (characterNames.isEmpty) return kCharacterNames.join(', ');
     return characterNames.join(', ');
@@ -227,7 +241,10 @@ String _videoBrandStyleBlock() =>
 class EvaluationUnavailableException implements Exception {
   final String message;
   final String originalIdea;
-  const EvaluationUnavailableException(this.message, { required this.originalIdea });
+  const EvaluationUnavailableException(
+    this.message, {
+    required this.originalIdea,
+  });
 
   @override
   String toString() => 'EvaluationUnavailableException: ' + message;
@@ -249,7 +266,8 @@ Future<ImagePromptResult> generateImagePrompt({
 }) async {
   final charBlock = _characterBlock(characters);
 
-  final prompt = '''
+  final prompt =
+      '''
 You are a creative director for "${BrandDefaults.name}", an Indian kids' education Instagram page.
 
 Generate ONE complete, detailed, copy-paste-ready image generation prompt for this idea.
@@ -287,7 +305,12 @@ It must include: style, characters with exact descriptions, scene, action, expre
 Do NOT generate captions, hashtags, or Reel scripts.
 ''';
 
-  final text = await _geminiText(prompt, apiKey: apiKey, maxTokens: 4096, onWait: onWait);
+  final text = await _geminiText(
+    prompt,
+    apiKey: apiKey,
+    maxTokens: 4096,
+    onWait: onWait,
+  );
 
   final Map<String, dynamic> json;
   try {
@@ -335,7 +358,8 @@ Future<CarouselPromptsResult> generateCarouselPrompts({
   final charBlock = _characterBlock(characters);
   final count = slideCount.clamp(3, 12);
 
-  final prompt = '''
+  final prompt =
+      '''
 You are a creative director for "${BrandDefaults.name}", an Indian kids' education Instagram page.
 
 Generate a complete $count-slide carousel with one detailed image-generation prompt per slide.
@@ -402,14 +426,18 @@ RULES:
 
   final title = (json['title'] as String?)?.trim() ?? idea;
   final rawSlides = (json['slides'] as List?) ?? [];
-  final slides = rawSlides.whereType<Map<String, dynamic>>().map((s) {
-    return CarouselSlidePrompt(
-      slideNumber: (s['slide_number'] as num?)?.toInt() ?? 0,
-      purpose: (s['purpose'] as String?)?.trim() ?? '',
-      textOverlay: (s['text_overlay'] as String?)?.trim() ?? '',
-      prompt: (s['full_prompt'] as String?)?.trim() ?? '',
-    );
-  }).where((s) => s.prompt.isNotEmpty).toList();
+  final slides = rawSlides
+      .whereType<Map<String, dynamic>>()
+      .map((s) {
+        return CarouselSlidePrompt(
+          slideNumber: (s['slide_number'] as num?)?.toInt() ?? 0,
+          purpose: (s['purpose'] as String?)?.trim() ?? '',
+          textOverlay: (s['text_overlay'] as String?)?.trim() ?? '',
+          prompt: (s['full_prompt'] as String?)?.trim() ?? '',
+        );
+      })
+      .where((s) => s.prompt.isNotEmpty)
+      .toList();
 
   if (slides.isEmpty) throw Exception('Gemini returned no slide prompts.');
   return CarouselPromptsResult(title: title, slides: slides);
@@ -530,6 +558,10 @@ class GeminiVideoResult {
 
     final trimmed = readyPrompt.trim();
 
+    if (kVideoClipHeaderPattern.hasMatch(trimmed)) {
+      return parseVideoPromptText(trimmed, title);
+    }
+
     // Handle Markdown code fences (```json ... ``` or ``` ... ```)
     String jsonCandidate = trimmed;
     if (trimmed.startsWith('```')) {
@@ -537,7 +569,9 @@ class GeminiVideoResult {
       if (lines.length >= 3) {
         // Find the first non-fence line and join until closing fence
         var startIdx = 1;
-        while (startIdx < lines.length && (lines[startIdx].trim().startsWith('json') || lines[startIdx].trim().isEmpty)) {
+        while (startIdx < lines.length &&
+            (lines[startIdx].trim().startsWith('json') ||
+                lines[startIdx].trim().isEmpty)) {
           startIdx++;
         }
         var endIdx = lines.length - 1;
@@ -559,8 +593,51 @@ class GeminiVideoResult {
     return _parseLegacyReadyPrompt(trimmed, title);
   }
 
+  /// Parses and validates the current plain-text three-clip response.
+  static GeminiVideoResult parseVideoPromptText(
+    String text,
+    String title, {
+    List<String> requiredCharacters = const [],
+  }) {
+    final validation = validateVideoMasterPromptText(
+      text,
+      requiredCharacters: requiredCharacters,
+    );
+    final headers = kVideoClipHeaderPattern.allMatches(text).toList();
+    final parts = <VideoPartPrompt>[];
+
+    for (var index = 0; index < headers.length; index++) {
+      final header = headers[index];
+      final end = index + 1 < headers.length
+          ? headers[index + 1].start
+          : text.length;
+      final prompt = text.substring(header.end, end).trim();
+      final number = int.parse(header.group(1)!);
+      parts.add(
+        VideoPartPrompt(
+          partNumber: number,
+          totalParts: 3,
+          promptText: prompt,
+          purpose: 'Clip $number',
+          fullPrompt: prompt,
+        ),
+      );
+    }
+
+    return GeminiVideoResult(
+      storyTitle: title,
+      storyFoundation: '',
+      parts: parts,
+      fromReadyPrompt: true,
+      validationErrors: validation.errors,
+    );
+  }
+
   /// Parse JSON-structured ready prompt (newer generation workflow)
-  static GeminiVideoResult _parseJsonReadyPrompt(String jsonText, String title) {
+  static GeminiVideoResult _parseJsonReadyPrompt(
+    String jsonText,
+    String title,
+  ) {
     final errors = <String>[];
     Map<String, dynamic> json;
 
@@ -578,8 +655,7 @@ class GeminiVideoResult {
 
     // Extract top-level fields
     final storyTitle = (json['story_title'] as String?)?.trim() ?? title;
-    final storyFoundation =
-        (json['story_foundation'] as String?)?.trim() ?? '';
+    final storyFoundation = (json['story_foundation'] as String?)?.trim() ?? '';
     final caption = (json['caption'] as String?)?.trim();
     final hashtags = (json['hashtags'] as List?)?.cast<String>() ?? [];
     final pinComment = (json['pin_comment'] as String?)?.trim();
@@ -652,14 +728,16 @@ class GeminiVideoResult {
         onScreenText: onScreenText,
       );
 
-      parts.add(VideoPartPrompt(
-        partNumber: partNumber,
-        totalParts: totalParts,
-        promptText: promptText,
-        textOverlay: textOverlay,
-        purpose: purpose,
-        fullPrompt: fullPrompt,
-      ));
+      parts.add(
+        VideoPartPrompt(
+          partNumber: partNumber,
+          totalParts: totalParts,
+          promptText: promptText,
+          textOverlay: textOverlay,
+          purpose: purpose,
+          fullPrompt: fullPrompt,
+        ),
+      );
     }
 
     // Validate part count
@@ -737,34 +815,40 @@ class GeminiVideoResult {
     // Build parts from collected content
     for (int i = 1; i <= maxPartNumber; i++) {
       if (partContent.containsKey(i)) {
-        parts.add(VideoPartPrompt(
-          partNumber: i,
-          totalParts: maxPartNumber,
-          promptText: partContent[i]!.trim(),
-          purpose: partPurpose[i] ?? '',
-          fullPrompt: partContent[i]!.trim(),
-        ));
+        parts.add(
+          VideoPartPrompt(
+            partNumber: i,
+            totalParts: maxPartNumber,
+            promptText: partContent[i]!.trim(),
+            purpose: partPurpose[i] ?? '',
+            fullPrompt: partContent[i]!.trim(),
+          ),
+        );
       }
     }
 
     // If we didn't find structured parts, wrap the whole prompt
     if (parts.isEmpty) {
       if (foundation.isNotEmpty) {
-        parts.add(VideoPartPrompt(
-          partNumber: 1,
-          totalParts: 1,
-          promptText: foundation,
-          purpose: 'Full Prompt',
-          fullPrompt: foundation,
-        ));
+        parts.add(
+          VideoPartPrompt(
+            partNumber: 1,
+            totalParts: 1,
+            promptText: foundation,
+            purpose: 'Full Prompt',
+            fullPrompt: foundation,
+          ),
+        );
       } else if (text.trim().isNotEmpty) {
-        parts.add(VideoPartPrompt(
-          partNumber: 1,
-          totalParts: 1,
-          promptText: text.trim(),
-          purpose: 'Full Prompt',
-          fullPrompt: text.trim(),
-        ));
+        parts.add(
+          VideoPartPrompt(
+            partNumber: 1,
+            totalParts: 1,
+            promptText: text.trim(),
+            purpose: 'Full Prompt',
+            fullPrompt: text.trim(),
+          ),
+        );
       } else {
         errors.add('No parsable content found in readyPrompt');
       }
@@ -791,10 +875,12 @@ class GeminiVideoResult {
       errors.add('No parts could be parsed from legacy format');
     }
     if (parts.length != 1 && parts.length != 2 && parts.length != 3) {
-      errors.add('Legacy format should have 1, 2, or 3 parts, got ${parts.length}');
+      errors.add(
+        'Legacy format should have 1, 2, or 3 parts, got ${parts.length}',
+      );
     }
 
-return GeminiVideoResult(
+    return GeminiVideoResult(
       storyTitle: title,
       storyFoundation: foundation.isNotEmpty ? foundation : title,
       parts: parts,
@@ -866,7 +952,9 @@ return GeminiVideoResult(
             .cast<String>()
             .toList();
         if (lines.isNotEmpty) {
-          buffer.writeln('ON-SCREEN TEXT OVERLAY (editor metadata): ${lines.join(' | ')}');
+          buffer.writeln(
+            'ON-SCREEN TEXT OVERLAY (editor metadata): ${lines.join(' | ')}',
+          );
           buffer.writeln('');
         }
       }
@@ -902,7 +990,9 @@ return GeminiVideoResult(
     }
 
     // Explicitly note: NO on-screen text in video frames
-    buffer.writeln('NOTE: No on-screen text rendered in video frames. All overlay text is editor metadata only.');
+    buffer.writeln(
+      'NOTE: No on-screen text rendered in video frames. All overlay text is editor metadata only.',
+    );
 
     return buffer.toString().trim();
   }
@@ -938,15 +1028,19 @@ return GeminiVideoResult(
   static bool _isPartHeader(String line, int part) {
     final p = part.toString();
     final regex = RegExp(
-        r'^(?:###\s*)?Part\s+' + p + r'(?:\s*\([^)]*\))?\s*:',
-        caseSensitive: false);
+      r'^(?:###\s*)?Part\s+' + p + r'(?:\s*\([^)]*\))?\s*:',
+      caseSensitive: false,
+    );
     return regex.hasMatch(line);
   }
 
   static String _partHeaderContent(String line, int part) {
     final regex = RegExp(
-        r'^(?:###\s*)?Part\s+' + part.toString() + r'(?:\s*\([^)]*\))?\s*:?\s*(.*)',
-        caseSensitive: false);
+      r'^(?:###\s*)?Part\s+' +
+          part.toString() +
+          r'(?:\s*\([^)]*\))?\s*:?\s*(.*)',
+      caseSensitive: false,
+    );
     final match = regex.firstMatch(line);
     return match?.group(1)?.trim() ?? '';
   }
@@ -973,12 +1067,18 @@ Future<GeminiVideoResult> generateGeminiVideoPrompts({
     );
     if (existing != null) {
       // Parse the existing prompt and return it
-      final parsed = GeminiVideoResult.parseReadyPrompt(existing.promptText, idea);
+      final parsed = GeminiVideoResult.parseReadyPrompt(
+        existing.promptText,
+        idea,
+      );
       return parsed.copyWith(fromReadyPrompt: true);
     }
   }
   final parts = (totalSeconds / 10).round().clamp(2, 6);
-  final charBlock = _characterBlock(characters, hasReferenceImages: hasReferenceImages);
+  final charBlock = _characterBlock(
+    characters,
+    hasReferenceImages: hasReferenceImages,
+  );
   final voiceBlock = _characterVoiceBlock(characters);
 
   final characterInstructions = hasReferenceImages
@@ -987,7 +1087,8 @@ Preserve each character's exact face, identity, hairstyle, clothing, colours, an
       : '''Use the exact descriptions above for every part. Do not paraphrase.
 Preserve each character's face, age, hair, outfit, colours and proportions across ALL parts.''';
 
-  final prompt = '''
+  final prompt =
+      '''
 You are a video content creator for "${BrandDefaults.name}", an Indian kids' education Instagram page.
 
 Convert this story idea into $parts connected 10-second video prompts for Gemini video generation.
@@ -1083,7 +1184,7 @@ Each "full_prompt" must be completely self-contained and include:
 Return exactly $parts parts.
 ''';
 
-   final text = await _geminiText(prompt, apiKey: apiKey, onWait: onWait);
+  final text = await _geminiText(prompt, apiKey: apiKey, onWait: onWait);
 
   final Map<String, dynamic> json;
   try {
@@ -1096,14 +1197,18 @@ Return exactly $parts parts.
   final foundation = (json['story_foundation'] as String?)?.trim() ?? '';
   final rawParts = (json['parts'] as List?) ?? [];
 
-  final videoparts = rawParts.whereType<Map<String, dynamic>>().map((p) {
-    return VideoPartPrompt(
-      partNumber: (p['part_number'] as num?)?.toInt() ?? 0,
-      totalParts: parts,
-      promptText: (p['full_prompt'] as String?)?.trim() ?? '',
-      textOverlay: (p['text_overlay'] as String?)?.trim() ?? '',
-    );
-  }).where((p) => p.promptText.isNotEmpty).toList();
+  final videoparts = rawParts
+      .whereType<Map<String, dynamic>>()
+      .map((p) {
+        return VideoPartPrompt(
+          partNumber: (p['part_number'] as num?)?.toInt() ?? 0,
+          totalParts: parts,
+          promptText: (p['full_prompt'] as String?)?.trim() ?? '',
+          textOverlay: (p['text_overlay'] as String?)?.trim() ?? '',
+        );
+      })
+      .where((p) => p.promptText.isNotEmpty)
+      .toList();
 
   if (videoparts.isEmpty) throw Exception('Gemini returned no video prompts.');
   return GeminiVideoResult(
@@ -1127,7 +1232,10 @@ Future<VideoPartPrompt> regenerateSingleVideoPart({
   String? apiKey,
   void Function(String)? onWait,
 }) async {
-  final charBlock = _characterBlock(characters, hasReferenceImages: hasReferenceImages);
+  final charBlock = _characterBlock(
+    characters,
+    hasReferenceImages: hasReferenceImages,
+  );
 
   final characterInstructions = hasReferenceImages
       ? '''Use the attached reference images as the definitive character references.
@@ -1135,7 +1243,8 @@ Preserve each character's exact face, identity, hairstyle, clothing, colours, an
       : '''Use the exact descriptions above. Do not paraphrase.
 Preserve each character's face, age, hair, outfit, colours and proportions.''';
 
-   final prompt = '''
+  final prompt =
+      '''
 You are a video content creator for "${BrandDefaults.name}", an Indian kids' education Instagram page.
 
 Regenerate ONLY Part $partNumber of $totalParts for this story. Keep the same story, same characters, same continuity — just produce a fresh version of this one part.
@@ -1171,8 +1280,12 @@ Return ONLY valid JSON for this single part:
 }
 ''';
 
-   final text = await _geminiText(
-    prompt, apiKey: apiKey, maxTokens: 4096, onWait: onWait);
+  final text = await _geminiText(
+    prompt,
+    apiKey: apiKey,
+    maxTokens: 4096,
+    onWait: onWait,
+  );
 
   final Map<String, dynamic> json;
   try {
@@ -1225,16 +1338,15 @@ class ShareabilityAnalysis {
     this.note = '',
   });
 
-  bool get isHighConfidence =>
-      confidence.toLowerCase().trim() == 'high';
+  bool get isHighConfidence => confidence.toLowerCase().trim() == 'high';
 
   Map<String, dynamic> toJson() => {
-        'sender': sender,
-        'recipient': recipient,
-        'reason': reason,
-        'confidence': confidence,
-        'note': note,
-      };
+    'sender': sender,
+    'recipient': recipient,
+    'reason': reason,
+    'confidence': confidence,
+    'note': note,
+  };
 
   factory ShareabilityAnalysis.fromJson(Map<String, dynamic> json) {
     return ShareabilityAnalysis(
@@ -1290,7 +1402,8 @@ Future<ShareabilityAnalysis> analyzeShareability({
   String? apiKey,
   void Function(String)? onWait,
 }) async {
-  final prompt = '''
+  final prompt =
+      '''
 You are analyzing content for "${BrandDefaults.name}", an Indian kids' education
 Instagram page. The audience is Indian moms and parents of children aged 1-4.
 
@@ -1322,7 +1435,12 @@ specific sender and recipient is not ready.
 ''';
 
   final text = await _geminiText(
-    prompt, apiKey: apiKey, maxTokens: 2048, temperature: 0.3, onWait: onWait);
+    prompt,
+    apiKey: apiKey,
+    maxTokens: 2048,
+    temperature: 0.3,
+    onWait: onWait,
+  );
   if (text.trim().isEmpty) {
     throw Exception('Gemini returned no shareability analysis.');
   }
@@ -1337,12 +1455,12 @@ specific sender and recipient is not ready.
   if ((json['sender'] as String? ?? '').trim().isEmpty &&
       (json['recipient'] as String? ?? '').trim().isEmpty) {
     throw Exception(
-        'Shareability analysis was empty — try rewording the idea.');
+      'Shareability analysis was empty — try rewording the idea.',
+    );
   }
 
   return ShareabilityAnalysis.fromJson(json);
 }
-
 
 /// Evaluates an idea before production using the browser Content Rating Tool
 /// as the single creative evaluation authority.
@@ -1413,18 +1531,22 @@ Future<IdeaEvaluation> evaluateIdea({
   BrowserEvaluationResult result;
   try {
     onWait?.call('Contacting browser evaluator...');
-    result = await ContentEvaluationService.evaluate(
-      content: content,
-      evaluationMode: 'offline',
-    ).timeout(const Duration(seconds: 30), onTimeout: () {
-      throw EvaluationUnavailableException(
-        'Browser evaluator timed out after 30 seconds.',
-        originalIdea: idea,
-      );
-    });
+    result =
+        await ContentEvaluationService.evaluate(
+          content: content,
+          evaluationMode: 'offline',
+        ).timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw EvaluationUnavailableException(
+              'Browser evaluator timed out after 30 seconds.',
+              originalIdea: idea,
+            );
+          },
+        );
   } on EvaluationUnavailableException {
     rethrow;
-} catch (e) {
+  } catch (e) {
     // Wrap any browser connectivity error in our custom exception
     throw EvaluationUnavailableException(
       'Browser evaluator unavailable: ${e.toString()}',
@@ -1464,13 +1586,12 @@ Future<IdeaEvaluation> evaluateIdea({
       confidence: result.overallScore >= 75
           ? 'high'
           : result.overallScore >= 50
-              ? 'medium'
-              : 'low',
+          ? 'medium'
+          : 'low',
       note: result.improvedCaption,
     ),
   );
 }
-
 
 // ── Engagement Package ────────────────────────────────────────────────────────
 //
@@ -1525,13 +1646,14 @@ class EngagementPackage {
       hashtags.isEmpty ? caption : '$caption\n\n${hashtags.join(' ')}';
 
   Map<String, dynamic> toJson() => {
-        'caption': caption,
-        'hashtags': hashtags,
-        'pinnedComment': pinnedComment,
-        'suggestedReplies':
-            suggestedReplies.map((r) => {'situation': r.situation, 'text': r.text}).toList(),
-        'followReason': followReason,
-      };
+    'caption': caption,
+    'hashtags': hashtags,
+    'pinnedComment': pinnedComment,
+    'suggestedReplies': suggestedReplies
+        .map((r) => {'situation': r.situation, 'text': r.text})
+        .toList(),
+    'followReason': followReason,
+  };
 
   factory EngagementPackage.fromJson(Map<String, dynamic> json) {
     final rawReplies = (json['suggestedReplies'] as List?) ?? [];
@@ -1586,7 +1708,8 @@ Future<EngagementPackage> generateEngagementPackage({
 
   onWait?.call('Writing caption and hashtags...');
 
-  final prompt = '''
+  final prompt =
+      '''
 You are the caption writer and engagement assistant for
 "${BrandDefaults.name}", an Indian kids' education Instagram page.
 
@@ -1626,7 +1749,12 @@ RULES:
 ''';
 
   final text = await _geminiText(
-    prompt, apiKey: apiKey, maxTokens: 4096, temperature: 0.7, onWait: onWait);
+    prompt,
+    apiKey: apiKey,
+    maxTokens: 4096,
+    temperature: 0.7,
+    onWait: onWait,
+  );
   if (text.trim().isEmpty) {
     throw Exception('Gemini returned no engagement package.');
   }
@@ -1635,14 +1763,17 @@ RULES:
   try {
     json = jsonDecode(text.trim()) as Map<String, dynamic>;
   } catch (_) {
-    throw Exception('Gemini did not return usable JSON for engagement package.');
+    throw Exception(
+      'Gemini did not return usable JSON for engagement package.',
+    );
   }
 
   final result = EngagementPackage.fromJson(json);
 
   if (result.hashtags.length != 5) {
     throw Exception(
-        'Engagement package must include exactly 5 hashtags, got ${result.hashtags.length}.');
+      'Engagement package must include exactly 5 hashtags, got ${result.hashtags.length}.',
+    );
   }
   if (!result.pinnedComment.endsWith('?')) {
     throw Exception('Pinned comment must end with a question mark.');
@@ -1650,7 +1781,8 @@ RULES:
   for (final reply in result.suggestedReplies) {
     if (!reply.text.endsWith('?')) {
       throw Exception(
-          'Suggested reply for "${reply.situation}" must end with a question mark.');
+        'Suggested reply for "${reply.situation}" must end with a question mark.',
+      );
     }
   }
 
@@ -1723,7 +1855,12 @@ Future<ShareabilityAnalysis> analyzeShareabilityWithPreview({
     useSheet: useSheet,
     onSend: () async {
       final text = await _geminiText(
-        prompt, apiKey: key, maxTokens: 2048, temperature: 0.3, onWait: onWait);
+        prompt,
+        apiKey: key,
+        maxTokens: 2048,
+        temperature: 0.3,
+        onWait: onWait,
+      );
       if (text.trim().isEmpty) {
         throw Exception('Gemini returned no shareability analysis.');
       }
@@ -1738,7 +1875,8 @@ Future<ShareabilityAnalysis> analyzeShareabilityWithPreview({
       if ((json['sender'] as String? ?? '').trim().isEmpty &&
           (json['recipient'] as String? ?? '').trim().isEmpty) {
         throw Exception(
-            'Shareability analysis was empty — try rewording the idea.');
+          'Shareability analysis was empty — try rewording the idea.',
+        );
       }
 
       return ShareabilityAnalysis.fromJson(json);
@@ -1862,14 +2000,18 @@ Future<CarouselPromptsResult> generateCarouselPromptsWithPreview({
 
       final title = (json['title'] as String?)?.trim() ?? idea;
       final rawSlides = (json['slides'] as List?) ?? [];
-      final slides = rawSlides.whereType<Map<String, dynamic>>().map((s) {
-        return CarouselSlidePrompt(
-          slideNumber: (s['slide_number'] as num?)?.toInt() ?? 0,
-          purpose: (s['purpose'] as String?)?.trim() ?? '',
-          textOverlay: (s['text_overlay'] as String?)?.trim() ?? '',
-          prompt: (s['full_prompt'] as String?)?.trim() ?? '',
-        );
-      }).where((s) => s.prompt.isNotEmpty).toList();
+      final slides = rawSlides
+          .whereType<Map<String, dynamic>>()
+          .map((s) {
+            return CarouselSlidePrompt(
+              slideNumber: (s['slide_number'] as num?)?.toInt() ?? 0,
+              purpose: (s['purpose'] as String?)?.trim() ?? '',
+              textOverlay: (s['text_overlay'] as String?)?.trim() ?? '',
+              prompt: (s['full_prompt'] as String?)?.trim() ?? '',
+            );
+          })
+          .where((s) => s.prompt.isNotEmpty)
+          .toList();
 
       if (slides.isEmpty) throw Exception('Gemini returned no slide prompts.');
       return CarouselPromptsResult(title: title, slides: slides);
@@ -1887,7 +2029,10 @@ String buildGeminiVideoPrompt({
   bool hasReferenceImages = false,
 }) {
   final parts = (totalSeconds / 10).round().clamp(2, 6);
-  final charBlock = _characterBlock(characters, hasReferenceImages: hasReferenceImages);
+  final charBlock = _characterBlock(
+    characters,
+    hasReferenceImages: hasReferenceImages,
+  );
   final voiceBlock = _characterVoiceBlock(characters);
 
   final characterInstructions = hasReferenceImages
@@ -2002,7 +2147,10 @@ String buildMasterReelPrompt({
   String storySpecificPrompt = '',
   bool hasReferenceImages = false,
 }) {
-  final charBlock = _characterBlock(characters, hasReferenceImages: hasReferenceImages);
+  final charBlock = _characterBlock(
+    characters,
+    hasReferenceImages: hasReferenceImages,
+  );
   final parts = 3; // Fixed 30-second = 3 × 10s clips
   final characterInstructions = hasReferenceImages
       ? '''Use the attached reference images as the definitive character references.
@@ -2162,6 +2310,12 @@ const Map<String, dynamic> kVideoGenConfig = {
   'responseMimeType': 'application/json',
 };
 
+const Map<String, dynamic> kVideoPromptTextGenConfig = {
+  'temperature': 0.7,
+  'maxOutputTokens': 8192,
+  'thinkingConfig': {'thinkingBudget': 0},
+};
+
 /// Calls generateGeminiVideoPrompts with a prompt preview dialog first.
 Future<GeminiVideoResult> generateGeminiVideoPromptsWithPreview({
   required BuildContext context,
@@ -2183,7 +2337,10 @@ Future<GeminiVideoResult> generateGeminiVideoPromptsWithPreview({
       PromptType.video,
     );
     if (existing != null) {
-      final parsed = GeminiVideoResult.parseReadyPrompt(existing.promptText, idea);
+      final parsed = GeminiVideoResult.parseReadyPrompt(
+        existing.promptText,
+        idea,
+      );
       return parsed.copyWith(fromReadyPrompt: true);
     }
   }
@@ -2219,16 +2376,21 @@ Future<GeminiVideoResult> generateGeminiVideoPromptsWithPreview({
       final foundation = (json['story_foundation'] as String?)?.trim() ?? '';
       final rawParts = (json['parts'] as List?) ?? [];
 
-      final videoparts = rawParts.whereType<Map<String, dynamic>>().map((p) {
-        return VideoPartPrompt(
-          partNumber: (p['part_number'] as num?)?.toInt() ?? 0,
-          totalParts: parts,
-          promptText: (p['full_prompt'] as String?)?.trim() ?? '',
-          textOverlay: (p['text_overlay'] as String?)?.trim() ?? '',
-        );
-      }).where((p) => p.promptText.isNotEmpty).toList();
+      final videoparts = rawParts
+          .whereType<Map<String, dynamic>>()
+          .map((p) {
+            return VideoPartPrompt(
+              partNumber: (p['part_number'] as num?)?.toInt() ?? 0,
+              totalParts: parts,
+              promptText: (p['full_prompt'] as String?)?.trim() ?? '',
+              textOverlay: (p['text_overlay'] as String?)?.trim() ?? '',
+            );
+          })
+          .where((p) => p.promptText.isNotEmpty)
+          .toList();
 
-      if (videoparts.isEmpty) throw Exception('Gemini returned no video prompts.');
+      if (videoparts.isEmpty)
+        throw Exception('Gemini returned no video prompts.');
       return GeminiVideoResult(
         storyTitle: title,
         storyFoundation: foundation,
@@ -2260,7 +2422,10 @@ Future<GeminiVideoResult> generateMasterReelPromptsWithPreview({
       PromptType.video,
     );
     if (existing != null) {
-      final parsed = GeminiVideoResult.parseReadyPrompt(existing.promptText, idea);
+      final parsed = GeminiVideoResult.parseReadyPrompt(
+        existing.promptText,
+        idea,
+      );
       return parsed.copyWith(fromReadyPrompt: true);
     }
   }
@@ -2295,28 +2460,41 @@ Future<GeminiVideoResult> generateMasterReelPromptsWithPreview({
       final foundation = (json['story_foundation'] as String?)?.trim() ?? '';
       final rawParts = (json['parts'] as List?) ?? [];
 
-      final videoparts = rawParts.whereType<Map<String, dynamic>>().map((p) {
-        // Use visual_prompt from new format, fallback to full_prompt
-        final visualPrompt = (p['visual_prompt'] as String?)?.trim() ?? '';
-        final fullPrompt = (p['full_prompt'] as String?)?.trim() ?? '';
-        final promptText = visualPrompt.isNotEmpty ? visualPrompt : fullPrompt;
-        
-        // Use on_screen_text from new format
-        final onScreenText = (p['on_screen_text'] as Map?) ?? {};
-        final textOverlay = [
-          onScreenText['line_1_0_3s'] ?? onScreenText['line_1_11_15s'] ?? onScreenText['line_1_21_26s'] ?? '',
-          onScreenText['line_2_4_7s'] ?? onScreenText['line_2_16_20s'] ?? onScreenText['line_2_27_30s'] ?? '',
-        ].where((s) => s.isNotEmpty).join(' | ');
+      final videoparts = rawParts
+          .whereType<Map<String, dynamic>>()
+          .map((p) {
+            // Use visual_prompt from new format, fallback to full_prompt
+            final visualPrompt = (p['visual_prompt'] as String?)?.trim() ?? '';
+            final fullPrompt = (p['full_prompt'] as String?)?.trim() ?? '';
+            final promptText = visualPrompt.isNotEmpty
+                ? visualPrompt
+                : fullPrompt;
 
-        return VideoPartPrompt(
-          partNumber: (p['part_number'] as num?)?.toInt() ?? 0,
-          totalParts: 3,
-          promptText: promptText,
-          textOverlay: textOverlay,
-        );
-      }).where((p) => p.promptText.isNotEmpty).toList();
+            // Use on_screen_text from new format
+            final onScreenText = (p['on_screen_text'] as Map?) ?? {};
+            final textOverlay = [
+              onScreenText['line_1_0_3s'] ??
+                  onScreenText['line_1_11_15s'] ??
+                  onScreenText['line_1_21_26s'] ??
+                  '',
+              onScreenText['line_2_4_7s'] ??
+                  onScreenText['line_2_16_20s'] ??
+                  onScreenText['line_2_27_30s'] ??
+                  '',
+            ].where((s) => s.isNotEmpty).join(' | ');
 
-      if (videoparts.isEmpty) throw Exception('Gemini returned no video prompts.');
+            return VideoPartPrompt(
+              partNumber: (p['part_number'] as num?)?.toInt() ?? 0,
+              totalParts: 3,
+              promptText: promptText,
+              textOverlay: textOverlay,
+            );
+          })
+          .where((p) => p.promptText.isNotEmpty)
+          .toList();
+
+      if (videoparts.isEmpty)
+        throw Exception('Gemini returned no video prompts.');
       return GeminiVideoResult(
         storyTitle: title,
         storyFoundation: foundation,
@@ -2353,7 +2531,9 @@ Future<IdeaEvaluation> evaluateIdeaWithPreview({
     context: context,
     title: 'Idea Evaluation (Quality + Shareability)',
     modelName: '$_lightModel + $_model',
-    generationConfig: {'note': 'Two separate calls: checkStory (temp 0.3) + analyzeShareability (temp 0.3)'},
+    generationConfig: {
+      'note': 'Two separate calls: checkStory (temp 0.3) + analyzeShareability (temp 0.3)',
+    },
     useSheet: useSheet,
     onSend: () async {
       onWait?.call('Checking story quality...');
@@ -2366,11 +2546,7 @@ Future<IdeaEvaluation> evaluateIdeaWithPreview({
         onWait: onWait,
       );
 
-      return IdeaEvaluation(
-        check: check,
-        shareability: shareability,
-      );
+      return IdeaEvaluation(check: check, shareability: shareability);
     },
   );
 }
-

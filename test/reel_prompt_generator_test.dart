@@ -80,11 +80,11 @@ void main() {
       final prompt = generator.generateMasterPrompt(idea: testIdea);
 
       // The master prompt template requests 3 parts
-      expect(prompt, contains('three consecutive 10-second clips'));
-      expect(prompt, contains('Part 1: 0-10 seconds'));
-      expect(prompt, contains('Part 2: 10-20 seconds'));
-      expect(prompt, contains('Part 3: 20-30 seconds'));
-      expect(prompt, contains('Return exactly 3 parts'));
+      expect(prompt, contains('exactly three independently copy-paste-ready'));
+      expect(prompt, contains('CLIP 1 — 0–10 SECONDS'));
+      expect(prompt, contains('CLIP 2 — 10–20 SECONDS'));
+      expect(prompt, contains('CLIP 3 — 20–30 SECONDS'));
+      expect(prompt, contains('Return exactly three clip sections'));
     });
 
     test('includes story-specific hook source block', () {
@@ -107,11 +107,11 @@ void main() {
 
       expect(
         prompt,
-        contains('Continuing seamlessly from the final frame of Clip 1'),
+        contains('Continuing exactly from Clip 1\'s ending state'),
       );
       expect(
         prompt,
-        contains('Continuing directly from the final frame of Clip 2'),
+        contains('Continuing exactly from Clip 2\'s ending state'),
       );
       expect(prompt, contains('exact starting state'));
       expect(prompt, contains('exact ending state'));
@@ -131,7 +131,7 @@ void main() {
 
       expect(prompt, contains('STORY ACCURACY'));
       expect(prompt, contains('source of truth'));
-      expect(prompt, contains('Preserve the hook'));
+      expect(prompt, contains('Preserve the idea'));
       expect(
         prompt,
         contains('central problem, twist, resolution, and lesson'),
@@ -151,20 +151,17 @@ void main() {
     test('prohibits rendered text in video frames', () {
       final prompt = generator.generateMasterPrompt(idea: testIdea);
 
-      expect(prompt, contains('GENERATED VIDEO FRAMES'));
-      expect(prompt, contains('render NONE'));
-      expect(prompt, contains('must NOT render'));
-      expect(prompt, contains('editor metadata'));
+      expect(prompt, contains('TEXT-FREE VIDEO'));
+      expect(prompt, contains('Render no visible text in any frame'));
+      expect(prompt, contains('Do not add editor metadata'));
     });
 
-    test('separates three text layers: frames, dialogue, editor overlays', () {
+    test('keeps dialogue audio-only and excludes overlay metadata', () {
       final prompt = generator.generateMasterPrompt(idea: testIdea);
 
-      expect(prompt, contains('THREE SEPARATE THINGS'));
-      expect(prompt, contains('NEVER MIXED'));
-      expect(prompt, contains('SPOKEN DIALOGUE'));
-      expect(prompt, contains('EDITOR-ONLY OVERLAYS'));
-      expect(prompt, contains('sound-off viewing'));
+      expect(prompt, contains('Spoken dialogue is audio only'));
+      expect(prompt, contains('no captions, subtitles, titles'));
+      expect(prompt, isNot(contains('EDITOR-ONLY OVERLAYS')));
     });
 
     test('includes Hinglish language rules for adults and children', () {
@@ -178,89 +175,92 @@ void main() {
       );
     });
 
-    test('validates response against Phase 10 schema', () {
-      const validJson = {
-        'story_title': 'Test Story',
-        'story_foundation': 'Ria learns to put on her shoes.',
-        'shareability_reason': 'Parents relate to shoe struggles.',
-        'caption': 'Shoe time! 👟',
-        'hashtags': [
-          '#funlearningwithpalak',
-          '#toddlerlife',
-          '#parenting',
-          '#shoes',
-          '#choices',
-        ],
-        'pin_comment': 'Red or blue in your house?',
-        'cta': 'Save this for morning struggles!',
-        'total_duration_seconds': 30,
-        'aspect_ratio': '9:16',
-        'story_beats': [],
-        'overlay_timeline': [],
-        'parts': [
-          {
-            'part_number': 1,
-            'time_range': '00:00-00:10',
-            'purpose': 'Hook & Problem',
-            'setting': 'Entryway',
-            'starting_state': 'Ria by shoes',
-            'action_0_4s': 'Ria refuses',
-            'action_4_8s': 'Mumma offers choice',
-            'action_8_10s': 'Ria considers',
-            'dialogue': [],
-            'text_overlay': 'Shoe struggle',
-            'ending_state': 'Ria looking at shoes',
-            'continuity_from': 'Opening',
-            'continuity_into': 'Mumma helping',
-            'negative_instructions': 'No extra chars',
-            'full_prompt':
-                'Full prompt for clip 1 with Ria and Mumma in entryway',
-            'on_screen_text': {},
-          },
-          {
-            'part_number': 2,
-            'time_range': '00:10-00:20',
-            'purpose': 'Twist & Escalation',
-            'setting': 'Entryway',
-            'starting_state': 'Ria looking at shoes',
-            'action_0_4s': 'Mumma helps',
-            'action_4_8s': 'Ria puts on red',
-            'action_8_10s': 'Ria smiles',
-            'dialogue': [],
-            'text_overlay': 'Choice made',
-            'ending_state': 'Ria wearing red shoe',
-            'continuity_from': 'Clip 1 end',
-            'continuity_into': 'Resolution',
-            'negative_instructions': 'No extra chars',
-            'full_prompt': 'Full prompt for clip 2 with Ria and Mumma',
-            'on_screen_text': {},
-          },
-          {
-            'part_number': 3,
-            'time_range': '00:20-00:30',
-            'purpose': 'Resolution',
-            'setting': 'Entryway',
-            'starting_state': 'Ria wearing red shoe',
-            'action_0_4s': 'Second shoe on',
-            'action_4_8s': 'High five',
-            'action_8_10s': 'Run to door',
-            'dialogue': [],
-            'text_overlay': 'Success!',
-            'ending_state': 'Ready to go',
-            'continuity_from': 'Clip 2 end',
-            'continuity_into': 'Loop',
-            'negative_instructions': 'No extra chars',
-            'full_prompt': 'Full prompt for clip 3 with Ria and Mumma',
-            'on_screen_text': {},
-          },
-        ],
-        'final_editor_instructions': [],
-        'quality_control': [],
-      };
+    test(
+      'legacy JSON response validation remains available for saved prompts',
+      () {
+        const validJson = {
+          'story_title': 'Test Story',
+          'story_foundation': 'Ria learns to put on her shoes.',
+          'shareability_reason': 'Parents relate to shoe struggles.',
+          'caption': 'Shoe time! 👟',
+          'hashtags': [
+            '#funlearningwithpalak',
+            '#toddlerlife',
+            '#parenting',
+            '#shoes',
+            '#choices',
+          ],
+          'pin_comment': 'Red or blue in your house?',
+          'cta': 'Save this for morning struggles!',
+          'total_duration_seconds': 30,
+          'aspect_ratio': '9:16',
+          'story_beats': [],
+          'overlay_timeline': [],
+          'parts': [
+            {
+              'part_number': 1,
+              'time_range': '00:00-00:10',
+              'purpose': 'Hook & Problem',
+              'setting': 'Entryway',
+              'starting_state': 'Ria by shoes',
+              'action_0_4s': 'Ria refuses',
+              'action_4_8s': 'Mumma offers choice',
+              'action_8_10s': 'Ria considers',
+              'dialogue': [],
+              'text_overlay': 'Shoe struggle',
+              'ending_state': 'Ria looking at shoes',
+              'continuity_from': 'Opening',
+              'continuity_into': 'Mumma helping',
+              'negative_instructions': 'No extra chars',
+              'full_prompt':
+                  'Full prompt for clip 1 with Ria and Mumma in entryway',
+              'on_screen_text': {},
+            },
+            {
+              'part_number': 2,
+              'time_range': '00:10-00:20',
+              'purpose': 'Twist & Escalation',
+              'setting': 'Entryway',
+              'starting_state': 'Ria looking at shoes',
+              'action_0_4s': 'Mumma helps',
+              'action_4_8s': 'Ria puts on red',
+              'action_8_10s': 'Ria smiles',
+              'dialogue': [],
+              'text_overlay': 'Choice made',
+              'ending_state': 'Ria wearing red shoe',
+              'continuity_from': 'Clip 1 end',
+              'continuity_into': 'Resolution',
+              'negative_instructions': 'No extra chars',
+              'full_prompt': 'Full prompt for clip 2 with Ria and Mumma',
+              'on_screen_text': {},
+            },
+            {
+              'part_number': 3,
+              'time_range': '00:20-00:30',
+              'purpose': 'Resolution',
+              'setting': 'Entryway',
+              'starting_state': 'Ria wearing red shoe',
+              'action_0_4s': 'Second shoe on',
+              'action_4_8s': 'High five',
+              'action_8_10s': 'Run to door',
+              'dialogue': [],
+              'text_overlay': 'Success!',
+              'ending_state': 'Ready to go',
+              'continuity_from': 'Clip 2 end',
+              'continuity_into': 'Loop',
+              'negative_instructions': 'No extra chars',
+              'full_prompt': 'Full prompt for clip 3 with Ria and Mumma',
+              'on_screen_text': {},
+            },
+          ],
+          'final_editor_instructions': [],
+          'quality_control': [],
+        };
 
-      final errors = generator.validateResponse(validJson);
-      expect(errors, isNull);
-    });
+        final errors = generator.validateLegacyJsonResponse(validJson);
+        expect(errors, isNull);
+      },
+    );
 
     test('rejects response with wrong clip count', () {
       const invalidJson = {
@@ -315,7 +315,7 @@ void main() {
         'quality_control': [],
       };
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       expect(
         errors!.any((e) => e.contains('Expected exactly 3 parts')),
@@ -359,7 +359,7 @@ void main() {
         'quality_control': [],
       };
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       expect(
         errors!.any((e) => e.contains('Expected exactly 3 parts')),
@@ -437,7 +437,7 @@ void main() {
         'quality_control': [],
       };
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       expect(
         errors!.any((e) => e.contains('Expected exactly 5 hashtags')),
@@ -553,20 +553,23 @@ void main() {
       // Story accuracy rules
       expect(prompt, contains('STORY ACCURACY'));
       expect(prompt, contains('source of truth'));
-      expect(prompt, contains('Preserve the hook'));
+      expect(prompt, contains('Preserve the idea'));
 
       // Continuity rules
       expect(
         prompt,
-        contains('Continuing seamlessly from the final frame of Clip 1'),
+        contains('Continuing exactly from Clip 1\'s ending state'),
       );
       expect(
         prompt,
-        contains('Continuing directly from the final frame of Clip 2'),
+        contains('Continuing exactly from Clip 2\'s ending state'),
       );
 
       // Character consistency
-      expect(prompt, contains('Character consistency rules'));
+      expect(
+        prompt,
+        contains('Preserve each character\'s exact face, clothing'),
+      );
     });
   });
 
@@ -637,7 +640,7 @@ void main() {
         'hashtags': ['#tag1', '#tag2', '#tag3', '#tag4', '#tag5'],
       };
 
-      final errors = generator.validateResponse(validJson);
+      final errors = generator.validateLegacyJsonResponse(validJson);
       expect(errors, isNull);
     });
 
@@ -649,7 +652,7 @@ void main() {
         ],
       };
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       expect(
         errors!.any((e) => e.contains('Expected exactly 3 parts')),
@@ -682,7 +685,7 @@ void main() {
         ],
       };
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       expect(
         errors!.any((e) => e.contains('Expected exactly 3 parts')),
@@ -744,7 +747,7 @@ void main() {
         ],
       };
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       expect(errors!.any((e) => e.contains('part_number mismatch')), isTrue);
     });
@@ -805,7 +808,7 @@ void main() {
         ],
       };
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       final nonNullErrors = errors!;
       expect(
@@ -880,12 +883,12 @@ void main() {
       };
 
       // Validator returns null for valid (no errors)
-      final errors = generator.validateResponse(validJson);
+      final errors = generator.validateLegacyJsonResponse(validJson);
       expect(errors, isNull);
 
       // Invalid returns errors list
       const invalidJson = {'story_title': 'Test'};
-      final invalidErrors = generator.validateResponse(invalidJson);
+      final invalidErrors = generator.validateLegacyJsonResponse(invalidJson);
       expect(invalidErrors, isNotNull);
       expect(invalidErrors!.isNotEmpty, isTrue);
     });
@@ -893,7 +896,7 @@ void main() {
     test('no partial success returned after validation failure', () {
       const invalidJson = {'story_title': 'Test', 'parts': []};
 
-      final errors = generator.validateResponse(invalidJson);
+      final errors = generator.validateLegacyJsonResponse(invalidJson);
       expect(errors, isNotNull);
       expect(errors!.isNotEmpty, isTrue);
 
@@ -1148,13 +1151,13 @@ void main() {
           expect(prompt, contains('Story title: ${idea.title}'));
           expect(prompt, contains(idea.problem));
           expect(prompt, contains(idea.opening));
-          expect(prompt, contains(idea.caption));
-          expect(prompt, contains(idea.pinnedComment));
+          expect(prompt, isNot(contains(idea.caption)));
+          expect(prompt, isNot(contains(idea.pinnedComment)));
           expect(prompt, contains(idea.readyPrompt));
-          expect(prompt, contains('Part 1: 0-10 seconds'));
-          expect(prompt, contains('Part 2: 10-20 seconds'));
-          expect(prompt, contains('Part 3: 20-30 seconds'));
-          expect(prompt, contains('Return exactly 3 parts'));
+          expect(prompt, contains('CLIP 1 — 0–10 SECONDS'));
+          expect(prompt, contains('CLIP 2 — 10–20 SECONDS'));
+          expect(prompt, contains('CLIP 3 — 20–30 SECONDS'));
+          expect(prompt, contains('Return exactly three clip sections'));
           expect(
             prompt,
             contains('SAFETY (overrides any conflicting idea field)'),

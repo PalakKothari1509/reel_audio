@@ -57,7 +57,10 @@ void main() {
           .text;
       expect(prompt, contains('Idea ID: quick-idea-42'));
       expect(prompt, contains('Category: Learning Lesson'));
-      expect(prompt, contains('Return exactly 3 parts'));
+      expect(prompt, contains('CLIP 1 — 0–10 SECONDS'));
+      expect(prompt, contains('CLIP 2 — 10–20 SECONDS'));
+      expect(prompt, contains('CLIP 3 — 20–30 SECONDS'));
+      expect(prompt, contains('Return exactly three clip sections'));
       expect(prompt, contains(endingMarker));
 
       await tester.tap(find.text('Copy Prompt'));
