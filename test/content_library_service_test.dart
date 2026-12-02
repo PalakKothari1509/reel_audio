@@ -103,6 +103,9 @@ void main() {
       expect(idea.lesson, 'Original Lesson');
       expect(idea.caption, 'Original Caption');
       expect(idea.storyDetail, 'Original Story');
+      final originalHook = await library.getHookIdeaById('test_hook_1');
+      expect(originalHook?.problem, 'Original Problem');
+      expect(originalHook?.defaultCast, ['Ria', 'Mumma']);
 
       // Now test persistence by editing and reloading
       await HookStore.save([
@@ -142,6 +145,10 @@ void main() {
       expect(reloaded.lesson, 'Edited Lesson');
       expect(reloaded.caption, 'Edited Caption');
       expect(reloaded.storyDetail, 'Edited Story');
+      final reloadedHook = await library.getHookIdeaById('test_hook_1');
+      expect(reloadedHook?.problem, 'Edited Problem');
+      expect(reloadedHook?.setting, 'Test Setting');
+      expect(reloadedHook?.sceneDetail, 'Edited Scene');
     },
   );
 }

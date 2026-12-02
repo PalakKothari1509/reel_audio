@@ -256,7 +256,8 @@ class ContentLibraryService {
   /// Allows tests to exercise [_validateJsonHooks] directly with constructed
   /// hook lists without going through the asset loading pipeline.
   @visibleForTesting
-  static bool validateJsonHooksForTest(List<HookIdea> hooks) => _validateJsonHooks(hooks);
+  static bool validateJsonHooksForTest(List<HookIdea> hooks) =>
+      _validateJsonHooks(hooks);
 
   /// Loads the JSON asset with a timeout, falling back to filesystem read.
   ///
@@ -528,6 +529,11 @@ class ContentLibraryService {
   /// Used by screens that need the full hook detail (readyPrompt, defaultCast,
   /// scene fields) rather than the normalized [ContentIdea] view.
   Future<HookIdea?> getHookIdeaById(String id) async {
+    final savedHooks = await HookStore.load();
+    for (final hook in savedHooks) {
+      if (hook.id == id) return hook;
+    }
+
     final hooks = await loadBuiltInHooks();
     try {
       return hooks.firstWhere((h) => h.id == id);

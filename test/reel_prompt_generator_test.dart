@@ -25,7 +25,8 @@ void main() {
       archived: false,
       postFormat: 'Reel',
       strategy: 'Show the real struggle, then the parent offers a choice.',
-      caption: 'When your toddler refuses shoes, offer a choice: red or blue? 👟',
+      caption:
+          'When your toddler refuses shoes, offer a choice: red or blue? 👟',
       pinnedComment: 'Which shoe does your little one always pick?',
       storyDetail: 'Story: It is park time. Mumma holds out Ria shoes: "Chalo, pehno." Ria crosses her arms and scowls: "Main nahi pehnungi!" Mumma waits, then smiles: "Theek hai. Red wale ya blue wale?" Ria looks, points: "Red!" She puts them on herself, beaming.\nTwist: Mumma offers a choice instead of forcing.\nResolution: Ria chooses red shoes and puts them on proudly.\nMoral: Choice builds cooperation.',
       setting: 'Entryway, morning light, shoes by the door',
@@ -33,7 +34,8 @@ void main() {
       dialogue: 'Mumma: "Chalo, pehno." Ria: "Main nahi pehnungi!" Mumma: "Red wale ya blue wale?" Ria: "Red!"',
       mess: 'Ria throws a mini-tantrum, kicks the floor, refuses to budge.',
       innerThought: 'Forcing her will make it worse. A choice might work.',
-      endingBeat: 'Ria puts on red shoes herself, high-fives Mumma, runs to the door.',
+      endingBeat:
+          'Ria puts on red shoes herself, high-fives Mumma, runs to the door.',
       defaultCast: ['Ria', 'Mumma'],
       keepMoralOffScreen: false,
     );
@@ -103,8 +105,14 @@ void main() {
     test('includes continuity rules for connected clips', () {
       final prompt = generator.generateMasterPrompt(idea: testIdea);
 
-      expect(prompt, contains('Continuing seamlessly from the final frame of Clip 1'));
-      expect(prompt, contains('Continuing directly from the final frame of Clip 2'));
+      expect(
+        prompt,
+        contains('Continuing seamlessly from the final frame of Clip 1'),
+      );
+      expect(
+        prompt,
+        contains('Continuing directly from the final frame of Clip 2'),
+      );
       expect(prompt, contains('exact starting state'));
       expect(prompt, contains('exact ending state'));
       expect(prompt, contains('no teleporting'));
@@ -124,7 +132,10 @@ void main() {
       expect(prompt, contains('STORY ACCURACY'));
       expect(prompt, contains('source of truth'));
       expect(prompt, contains('Preserve the hook'));
-      expect(prompt, contains('central problem, twist, resolution, and lesson'));
+      expect(
+        prompt,
+        contains('central problem, twist, resolution, and lesson'),
+      );
       expect(prompt, contains('Do not introduce contradictory events'));
     });
 
@@ -161,7 +172,10 @@ void main() {
 
       expect(prompt, contains('Hinglish'));
       expect(prompt, contains('Adults speak natural Hindi or Hinglish'));
-      expect(prompt, contains('children speak short, age-appropriate Hinglish'));
+      expect(
+        prompt,
+        contains('children speak short, age-appropriate Hinglish'),
+      );
     });
 
     test('validates response against Phase 10 schema', () {
@@ -170,7 +184,13 @@ void main() {
         'story_foundation': 'Ria learns to put on her shoes.',
         'shareability_reason': 'Parents relate to shoe struggles.',
         'caption': 'Shoe time! 👟',
-        'hashtags': ['#funlearningwithpalak', '#toddlerlife', '#parenting', '#shoes', '#choices'],
+        'hashtags': [
+          '#funlearningwithpalak',
+          '#toddlerlife',
+          '#parenting',
+          '#shoes',
+          '#choices',
+        ],
         'pin_comment': 'Red or blue in your house?',
         'cta': 'Save this for morning struggles!',
         'total_duration_seconds': 30,
@@ -193,7 +213,8 @@ void main() {
             'continuity_from': 'Opening',
             'continuity_into': 'Mumma helping',
             'negative_instructions': 'No extra chars',
-            'full_prompt': 'Full prompt for clip 1 with Ria and Mumma in entryway',
+            'full_prompt':
+                'Full prompt for clip 1 with Ria and Mumma in entryway',
             'on_screen_text': {},
           },
           {
@@ -255,20 +276,40 @@ void main() {
         'story_beats': [],
         'overlay_timeline': [],
         'parts': [
-          {'part_number': 1, 'purpose': 'a', 'setting': 'b', 'starting_state': 'c',
-           'action_0_4s': 'd', 'action_4_8s': 'e', 'action_8_10s': 'f',
-           'dialogue': [], 'text_overlay': 'g', 'ending_state': 'h',
-           'continuity_from': 'i', 'continuity_into': 'j',
-           'negative_instructions': 'k',
-           'full_prompt': 'long enough prompt text here with Ria',
-           'on_screen_text': {}},
-          {'part_number': 2, 'purpose': 'a', 'setting': 'b', 'starting_state': 'c',
-           'action_0_4s': 'd', 'action_4_8s': 'e', 'action_8_10s': 'f',
-           'dialogue': [], 'text_overlay': 'g', 'ending_state': 'h',
-           'continuity_from': 'i', 'continuity_into': 'j',
-           'negative_instructions': 'k',
-           'full_prompt': 'long enough prompt text here with Ria',
-           'on_screen_text': {}},
+          {
+            'part_number': 1,
+            'purpose': 'a',
+            'setting': 'b',
+            'starting_state': 'c',
+            'action_0_4s': 'd',
+            'action_4_8s': 'e',
+            'action_8_10s': 'f',
+            'dialogue': [],
+            'text_overlay': 'g',
+            'ending_state': 'h',
+            'continuity_from': 'i',
+            'continuity_into': 'j',
+            'negative_instructions': 'k',
+            'full_prompt': 'long enough prompt text here with Ria',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 2,
+            'purpose': 'a',
+            'setting': 'b',
+            'starting_state': 'c',
+            'action_0_4s': 'd',
+            'action_4_8s': 'e',
+            'action_8_10s': 'f',
+            'dialogue': [],
+            'text_overlay': 'g',
+            'ending_state': 'h',
+            'continuity_from': 'i',
+            'continuity_into': 'j',
+            'negative_instructions': 'k',
+            'full_prompt': 'long enough prompt text here with Ria',
+            'on_screen_text': {},
+          },
         ],
         'final_editor_instructions': [],
         'quality_control': [],
@@ -276,7 +317,10 @@ void main() {
 
       final errors = generator.validateResponse(invalidJson);
       expect(errors, isNotNull);
-      expect(errors!.any((e) => e.contains('Expected exactly 3 parts')), isTrue);
+      expect(
+        errors!.any((e) => e.contains('Expected exactly 3 parts')),
+        isTrue,
+      );
     });
 
     test('rejects response with missing required fields', () {
@@ -293,13 +337,23 @@ void main() {
         'story_beats': [],
         'overlay_timeline': [],
         'parts': [
-          {'part_number': 1, 'purpose': 'a', 'setting': 'b', 'starting_state': 'c',
-           'action_0_4s': 'd', 'action_4_8s': 'e', 'action_8_10s': 'f',
-           'dialogue': [], 'text_overlay': 'g', 'ending_state': 'h',
-           'continuity_from': 'i', 'continuity_into': 'j',
-           'negative_instructions': 'k',
-           'full_prompt': 'long enough prompt text here with Ria',
-           'on_screen_text': {}},
+          {
+            'part_number': 1,
+            'purpose': 'a',
+            'setting': 'b',
+            'starting_state': 'c',
+            'action_0_4s': 'd',
+            'action_4_8s': 'e',
+            'action_8_10s': 'f',
+            'dialogue': [],
+            'text_overlay': 'g',
+            'ending_state': 'h',
+            'continuity_from': 'i',
+            'continuity_into': 'j',
+            'negative_instructions': 'k',
+            'full_prompt': 'long enough prompt text here with Ria',
+            'on_screen_text': {},
+          },
         ],
         'final_editor_instructions': [],
         'quality_control': [],
@@ -307,7 +361,10 @@ void main() {
 
       final errors = generator.validateResponse(invalidJson);
       expect(errors, isNotNull);
-      expect(errors!.any((e) => e.contains('Expected exactly 3 parts')), isTrue);
+      expect(
+        errors!.any((e) => e.contains('Expected exactly 3 parts')),
+        isTrue,
+      );
     });
 
     test('rejects response with invalid hashtag count', () {
@@ -324,27 +381,57 @@ void main() {
         'story_beats': [],
         'overlay_timeline': [],
         'parts': [
-          {'part_number': 1, 'purpose': 'a', 'setting': 'b', 'starting_state': 'c',
-           'action_0_4s': 'd', 'action_4_8s': 'e', 'action_8_10s': 'f',
-           'dialogue': [], 'text_overlay': 'g', 'ending_state': 'h',
-           'continuity_from': 'i', 'continuity_into': 'j',
-           'negative_instructions': 'k',
-           'full_prompt': 'long enough prompt text here with Ria',
-           'on_screen_text': {}},
-          {'part_number': 2, 'purpose': 'a', 'setting': 'b', 'starting_state': 'c',
-           'action_0_4s': 'd', 'action_4_8s': 'e', 'action_8_10s': 'f',
-           'dialogue': [], 'text_overlay': 'g', 'ending_state': 'h',
-           'continuity_from': 'i', 'continuity_into': 'j',
-           'negative_instructions': 'k',
-           'full_prompt': 'long enough prompt text here with Ria',
-           'on_screen_text': {}},
-          {'part_number': 3, 'purpose': 'a', 'setting': 'b', 'starting_state': 'c',
-           'action_0_4s': 'd', 'action_4_8s': 'e', 'action_8_10s': 'f',
-           'dialogue': [], 'text_overlay': 'g', 'ending_state': 'h',
-           'continuity_from': 'i', 'continuity_into': 'j',
-           'negative_instructions': 'k',
-           'full_prompt': 'long enough prompt text here with Ria',
-           'on_screen_text': {}},
+          {
+            'part_number': 1,
+            'purpose': 'a',
+            'setting': 'b',
+            'starting_state': 'c',
+            'action_0_4s': 'd',
+            'action_4_8s': 'e',
+            'action_8_10s': 'f',
+            'dialogue': [],
+            'text_overlay': 'g',
+            'ending_state': 'h',
+            'continuity_from': 'i',
+            'continuity_into': 'j',
+            'negative_instructions': 'k',
+            'full_prompt': 'long enough prompt text here with Ria',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 2,
+            'purpose': 'a',
+            'setting': 'b',
+            'starting_state': 'c',
+            'action_0_4s': 'd',
+            'action_4_8s': 'e',
+            'action_8_10s': 'f',
+            'dialogue': [],
+            'text_overlay': 'g',
+            'ending_state': 'h',
+            'continuity_from': 'i',
+            'continuity_into': 'j',
+            'negative_instructions': 'k',
+            'full_prompt': 'long enough prompt text here with Ria',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 3,
+            'purpose': 'a',
+            'setting': 'b',
+            'starting_state': 'c',
+            'action_0_4s': 'd',
+            'action_4_8s': 'e',
+            'action_8_10s': 'f',
+            'dialogue': [],
+            'text_overlay': 'g',
+            'ending_state': 'h',
+            'continuity_from': 'i',
+            'continuity_into': 'j',
+            'negative_instructions': 'k',
+            'full_prompt': 'long enough prompt text here with Ria',
+            'on_screen_text': {},
+          },
         ],
         'final_editor_instructions': [],
         'quality_control': [],
@@ -352,7 +439,10 @@ void main() {
 
       final errors = generator.validateResponse(invalidJson);
       expect(errors, isNotNull);
-      expect(errors!.any((e) => e.contains('Expected exactly 5 hashtags')), isTrue);
+      expect(
+        errors!.any((e) => e.contains('Expected exactly 5 hashtags')),
+        isTrue,
+      );
     });
   });
 
@@ -365,7 +455,8 @@ void main() {
 
     test('non-empty additionalInstructions appear in generated prompt', () {
       const characters = ['Ria', 'Mumma'];
-      const additionalInstructions = 'Make the tone more humorous and add a joke about shoes.';
+      const additionalInstructions =
+          'Make the tone more humorous and add a joke about shoes.';
 
       final prompt = generator.generateMasterPrompt(
         idea: testIdea,
@@ -407,21 +498,25 @@ void main() {
       expect(prompt, isNot(contains('ADDITIONAL USER INSTRUCTIONS')));
     });
 
-    test('special characters in additionalInstructions are preserved safely', () {
-      const characters = ['Ria', 'Mumma'];
-      const additionalInstructions = 'Use {{PLACEHOLDER}} and "quotes" & <tags>.';
+    test(
+      'special characters in additionalInstructions are preserved safely',
+      () {
+        const characters = ['Ria', 'Mumma'];
+        const additionalInstructions =
+            'Use {{PLACEHOLDER}} and "quotes" & <tags>.';
 
-      final prompt = generator.generateMasterPrompt(
-        idea: testIdea,
-        selectedCharacters: characters,
-        additionalInstructions: additionalInstructions,
-        hasReferenceImages: false,
-      );
+        final prompt = generator.generateMasterPrompt(
+          idea: testIdea,
+          selectedCharacters: characters,
+          additionalInstructions: additionalInstructions,
+          hasReferenceImages: false,
+        );
 
-      expect(prompt, contains('{{PLACEHOLDER}}'));
-      expect(prompt, contains('"quotes"'));
-      expect(prompt, contains('<tags>'));
-    });
+        expect(prompt, contains('{{PLACEHOLDER}}'));
+        expect(prompt, contains('"quotes"'));
+        expect(prompt, contains('<tags>'));
+      },
+    );
 
     test('multiline additionalInstructions are preserved', () {
       const characters = ['Ria', 'Mumma'];
@@ -461,8 +556,14 @@ void main() {
       expect(prompt, contains('Preserve the hook'));
 
       // Continuity rules
-      expect(prompt, contains('Continuing seamlessly from the final frame of Clip 1'));
-      expect(prompt, contains('Continuing directly from the final frame of Clip 2'));
+      expect(
+        prompt,
+        contains('Continuing seamlessly from the final frame of Clip 1'),
+      );
+      expect(
+        prompt,
+        contains('Continuing directly from the final frame of Clip 2'),
+      );
 
       // Character consistency
       expect(prompt, contains('Character consistency rules'));
@@ -550,7 +651,10 @@ void main() {
 
       final errors = generator.validateResponse(invalidJson);
       expect(errors, isNotNull);
-      expect(errors!.any((e) => e.contains('Expected exactly 3 parts')), isTrue);
+      expect(
+        errors!.any((e) => e.contains('Expected exactly 3 parts')),
+        isTrue,
+      );
     });
 
     test('missing clips are rejected', () {
@@ -558,17 +662,32 @@ void main() {
         'story_title': 'Test',
         'story_foundation': 'Test',
         'parts': [
-          {'part_number': 1, 'purpose': 'Hook', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'k', 'on_screen_text': {}},
+          {
+            'part_number': 1,
+            'purpose': 'Hook',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'k',
+            'on_screen_text': {},
+          },
         ],
       };
 
       final errors = generator.validateResponse(invalidJson);
       expect(errors, isNotNull);
-      expect(errors!.any((e) => e.contains('Expected exactly 3 parts')), isTrue);
+      expect(
+        errors!.any((e) => e.contains('Expected exactly 3 parts')),
+        isTrue,
+      );
     });
 
     test('invalid clip timing or structure is rejected', () {
@@ -576,21 +695,52 @@ void main() {
         'story_title': 'Test',
         'story_foundation': 'Test',
         'parts': [
-          {'part_number': 1, 'purpose': 'Hook', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'k', 'on_screen_text': {}},
-          {'part_number': 2, 'purpose': 'Twist', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'k', 'on_screen_text': {}},
-          {'part_number': 2, 'purpose': 'Resolution', 'setting': 'a', 'starting_state': 'b',  // Wrong part_number
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'k', 'on_screen_text': {}},
+          {
+            'part_number': 1,
+            'purpose': 'Hook',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'k',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 2,
+            'purpose': 'Twist',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'k',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 2,
+            'purpose': 'Resolution',
+            'setting': 'a',
+            'starting_state': 'b', // Wrong part_number
+            'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
+            'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
+            'continuity_from': 'h', 'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'k',
+            'on_screen_text': {},
+          },
         ],
       };
 
@@ -604,29 +754,68 @@ void main() {
         'story_title': 'Test',
         'story_foundation': 'Test',
         'parts': [
-          {'part_number': 1, 'purpose': 'Hook', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': '', 'ending_state': 'g',  // Empty text_overlay
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'k', 'on_screen_text': {}},
-          {'part_number': 2, 'purpose': 'Twist', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': '', 'on_screen_text': {}},  // Empty full_prompt
-          {'part_number': 3, 'purpose': 'Resolution', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'k', 'on_screen_text': {}},
+          {
+            'part_number': 1,
+            'purpose': 'Hook',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': '',
+            'ending_state': 'g', // Empty text_overlay
+            'continuity_from': 'h', 'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'k',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 2,
+            'purpose': 'Twist',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': '',
+            'on_screen_text': {},
+          }, // Empty full_prompt
+          {
+            'part_number': 3,
+            'purpose': 'Resolution',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'k',
+            'on_screen_text': {},
+          },
         ],
       };
 
       final errors = generator.validateResponse(invalidJson);
       expect(errors, isNotNull);
       final nonNullErrors = errors!;
-      expect(nonNullErrors.any((e) => e.contains('text_overlay must be non-empty')), isTrue);
-      expect(nonNullErrors.any((e) => e.contains('full_prompt must be non-empty')), isTrue);
+      expect(
+        nonNullErrors.any((e) => e.contains('text_overlay must be non-empty')),
+        isTrue,
+      );
+      expect(
+        nonNullErrors.any((e) => e.contains('full_prompt must be non-empty')),
+        isTrue,
+      );
     });
 
     test('validation happens before results display (simulated)', () {
@@ -635,21 +824,57 @@ void main() {
         'story_title': 'Test',
         'story_foundation': 'Test',
         'parts': [
-          {'part_number': 1, 'purpose': 'Hook', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'long enough prompt with Ria and Mumma', 'on_screen_text': {}},
-          {'part_number': 2, 'purpose': 'Twist', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'long enough prompt with Ria and Mumma', 'on_screen_text': {}},
-          {'part_number': 3, 'purpose': 'Resolution', 'setting': 'a', 'starting_state': 'b',
-           'action_0_4s': 'c', 'action_4_8s': 'd', 'action_8_10s': 'e',
-           'dialogue': '', 'text_overlay': 'f', 'ending_state': 'g',
-           'continuity_from': 'h', 'continuity_into': 'i',
-           'negative_instructions': 'j', 'full_prompt': 'long enough prompt with Ria and Mumma', 'on_screen_text': {}},
+          {
+            'part_number': 1,
+            'purpose': 'Hook',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'long enough prompt with Ria and Mumma',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 2,
+            'purpose': 'Twist',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'long enough prompt with Ria and Mumma',
+            'on_screen_text': {},
+          },
+          {
+            'part_number': 3,
+            'purpose': 'Resolution',
+            'setting': 'a',
+            'starting_state': 'b',
+            'action_0_4s': 'c',
+            'action_4_8s': 'd',
+            'action_8_10s': 'e',
+            'dialogue': '',
+            'text_overlay': 'f',
+            'ending_state': 'g',
+            'continuity_from': 'h',
+            'continuity_into': 'i',
+            'negative_instructions': 'j',
+            'full_prompt': 'long enough prompt with Ria and Mumma',
+            'on_screen_text': {},
+          },
         ],
         'hashtags': ['#tag1', '#tag2', '#tag3', '#tag4', '#tag5'],
       };
@@ -666,10 +891,7 @@ void main() {
     });
 
     test('no partial success returned after validation failure', () {
-      const invalidJson = {
-        'story_title': 'Test',
-        'parts': [],
-      };
+      const invalidJson = {'story_title': 'Test', 'parts': []};
 
       final errors = generator.validateResponse(invalidJson);
       expect(errors, isNotNull);
@@ -741,8 +963,9 @@ void main() {
       expect(prompt, contains('lesson learned'));
     });
 
-test('uses storyOverride when provided, replacing HookIdea.storyDetail', () {
-      const editedStory = 'EDITED STORY: User changed the story completely. New problem, new twist, new resolution.';
+    test('uses storyOverride when provided, replacing HookIdea.storyDetail', () {
+      const editedStory =
+          'EDITED STORY: User changed the story completely. New problem, new twist, new resolution.';
       final prompt = generator.generateMasterPrompt(
         idea: testIdea,
         storyOverride: editedStory,
@@ -777,16 +1000,19 @@ test('uses storyOverride when provided, replacing HookIdea.storyDetail', () {
       expect(prompt, contains('Original Ending Beat'));
     });
 
-    test('storyOverride takes precedence even when HookIdea.storyDetail is empty', () {
-      final ideaWithoutStoryDetail = testIdea.copyWith(storyDetail: '');
-      const editedStory = 'Story override for empty storyDetail.';
-      final prompt = generator.generateMasterPrompt(
-        idea: ideaWithoutStoryDetail,
-        storyOverride: editedStory,
-      );
+    test(
+      'storyOverride takes precedence even when HookIdea.storyDetail is empty',
+      () {
+        final ideaWithoutStoryDetail = testIdea.copyWith(storyDetail: '');
+        const editedStory = 'Story override for empty storyDetail.';
+        final prompt = generator.generateMasterPrompt(
+          idea: ideaWithoutStoryDetail,
+          storyOverride: editedStory,
+        );
 
-      expect(prompt, contains('Story override for empty storyDetail'));
-    });
+        expect(prompt, contains('Story override for empty storyDetail'));
+      },
+    );
 
     test('empty storyOverride falls back to HookIdea.storyDetail', () {
       final prompt = generator.generateMasterPrompt(
@@ -840,5 +1066,128 @@ test('uses storyOverride when provided, replacing HookIdea.storyDetail', () {
       // so we verify the selected ones are present rather than asserting
       // unselected ones are absent (they appear in the available characters list).
     });
+  });
+
+  group('Content Library prompt context', () {
+    late ReelPromptGenerator generator;
+
+    setUp(() {
+      generator = ReelPromptGenerator();
+    });
+
+    test(
+      'keeps each selected idea ID, title, category, and context distinct',
+      () {
+        final ideas = [
+          HookIdea(
+            id: 'safety-idea',
+            category: 'Safety',
+            title: 'Ask Mumma First',
+            cover: 'Ask Mumma First',
+            opening: 'Ria pauses before taking a treat.',
+            problem: 'A stranger offers Ria a treat in the park.',
+            lesson: 'Check with a trusted adult before accepting.',
+            postFormat: 'Reel',
+            strategy: 'Show the safe response visually.',
+            caption: 'A safety reminder for park visits.',
+            pinnedComment: 'What safety phrase do you practice?',
+            storyDetail: 'A stranger offers Ria a treat. Ria steps back and asks Mumma first.',
+            setting: 'A busy society park in the afternoon.',
+            defaultCast: const ['Ria', 'Mumma'],
+            readyPrompt: 'Existing scene: Ria asks Mumma before accepting.',
+          ),
+          HookIdea(
+            id: 'learning-idea',
+            category: 'Learning Lesson',
+            title: 'The Wobbly Tower',
+            cover: 'The Wobbly Tower',
+            opening: 'Rio watches the blocks tumble.',
+            problem: 'Rio gets frustrated when his block tower falls.',
+            lesson: 'Trying again can be part of learning.',
+            postFormat: 'Carousel',
+            strategy: 'Let the child lead the retry.',
+            caption: 'Small tries count.',
+            pinnedComment: 'What is your child learning to build?',
+            storyDetail: 'Rio gets frustrated when his block tower falls, then tries again.',
+            setting: 'A playroom with colorful blocks.',
+            defaultCast: const ['Rio'],
+          ),
+          HookIdea(
+            id: 'funny-idea',
+            category: 'Funny',
+            title: 'Pillow Parade',
+            cover: 'Pillow Parade',
+            opening: 'Cuty waddles past a crooked pillow stack.',
+            problem: 'A pillow fort keeps leaning over.',
+            lesson: 'Play can be joyful without getting it perfect.',
+            postFormat: 'Reel',
+            strategy: 'Use a playful visual payoff.',
+            caption: 'The fort has its own ideas.',
+            pinnedComment: 'What does your living-room fort look like?',
+            storyDetail: 'Cuty waddles past a crooked pillow fort as it leans to one side.',
+            setting: 'A living room with pillows on the floor.',
+            defaultCast: const ['Cuty'],
+          ),
+        ];
+
+        final prompts = ideas
+            .map(
+              (idea) => generator.generateMasterPrompt(
+                idea: idea,
+                ideaId: idea.id,
+                category: idea.category,
+              ),
+            )
+            .toList();
+
+        for (var i = 0; i < ideas.length; i++) {
+          final idea = ideas[i];
+          final prompt = prompts[i];
+          expect(prompt, contains('Idea ID: ${idea.id}'));
+          expect(prompt, contains('Category: ${idea.category}'));
+          expect(prompt, contains('Story title: ${idea.title}'));
+          expect(prompt, contains(idea.problem));
+          expect(prompt, contains(idea.opening));
+          expect(prompt, contains(idea.caption));
+          expect(prompt, contains(idea.pinnedComment));
+          expect(prompt, contains(idea.readyPrompt));
+          expect(prompt, contains('Part 1: 0-10 seconds'));
+          expect(prompt, contains('Part 2: 10-20 seconds'));
+          expect(prompt, contains('Part 3: 20-30 seconds'));
+          expect(prompt, contains('Return exactly 3 parts'));
+          expect(
+            prompt,
+            contains('SAFETY (overrides any conflicting idea field)'),
+          );
+        }
+
+        expect(prompts[0], isNot(contains('The Wobbly Tower')));
+        expect(prompts[1], isNot(contains('Pillow Parade')));
+        expect(prompts[2], isNot(contains('Ask Mumma First')));
+        expect(
+          prompts[0],
+          contains('STORY-SPECIFIC PROMPT (authoritative story source)'),
+        );
+      },
+    );
+
+    test(
+      'preserves long idea details through the end of the generated prompt',
+      () {
+        const endingMarker = 'LONG_STORY_END_MARKER';
+        final longStory = '${'A detailed story beat. ' * 1200}$endingMarker';
+        final idea = testIdea.copyWith(storyDetail: longStory);
+
+        final prompt = generator.generateMasterPrompt(
+          idea: idea,
+          ideaId: idea.id,
+          category: idea.category,
+        );
+
+        expect(prompt, contains(longStory));
+        expect(prompt.endsWith('\n'), isTrue);
+        expect(prompt, contains(endingMarker));
+      },
+    );
   });
 }

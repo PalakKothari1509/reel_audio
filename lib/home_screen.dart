@@ -94,6 +94,19 @@ class _ContentStudioHomeState extends State<ContentStudioHome> {
     final goToActions = <Widget>[
     ];
 
+    if (widget.onContentLibrary != null) {
+      goToActions.addAll([
+        const SizedBox(height: 10),
+        _NavCard(
+          icon: Icons.library_books,
+          iconColor: AppColors.primary,
+          title: 'Content Library',
+          subtitle: 'Browse ideas and copy ready-to-use prompts',
+          onTap: widget.onContentLibrary!,
+        ),
+      ]);
+    }
+
     if (widget.onInstagramWorkflows != null) {
       goToActions.addAll([
         const SizedBox(height: 10),

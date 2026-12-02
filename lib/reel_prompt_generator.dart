@@ -24,11 +24,14 @@ class ReelPromptGenerator {
   /// Returns the fully rendered prompt string ready for Gemini.
   String generateMasterPrompt({
     required HookIdea idea,
+    String? ideaId,
+    String? category,
     List<String>? selectedCharacters,
     String additionalInstructions = '',
     bool hasReferenceImages = false,
     String? storyOverride,
   }) {
+    final hasContentLibraryContext = ideaId != null || category != null;
     final cast = (selectedCharacters ?? idea.defaultCast)
         .where(kCharacterNames.contains)
         .toList();
@@ -38,10 +41,18 @@ class ReelPromptGenerator {
         : (idea.storyDetail.isNotEmpty ? idea.storyDetail : idea.asStoryText());
 
     final vars = VideoPromptVariables(
-      storyTitle: idea.title.isNotEmpty ? idea.title : idea.cover,
+      storyTitle: idea.title.isNotEmpty
+          ? idea.title
+          : idea.cover.isNotEmpty
+          ? idea.cover
+          : 'Untitled idea',
       storyIdea: effectiveStory,
-      realLifeProblem: idea.problem,
-      learningOutcome: idea.lesson,
+      realLifeProblem: idea.problem.trim().isEmpty && hasContentLibraryContext
+          ? 'Not specified in the selected idea.'
+          : idea.problem,
+      learningOutcome: idea.lesson.trim().isEmpty && hasContentLibraryContext
+          ? 'Not specified in the selected idea.'
+          : idea.lesson,
       selectedCharacters: cast,
       visualStyle: BrandDefaults.visualStyle,
       overallTone: 'Warm, relatable, emotionally engaging',
@@ -49,10 +60,54 @@ class ReelPromptGenerator {
       language: 'Hinglish',
       hasReferenceImages: hasReferenceImages,
       storyHook: _buildStoryHookSource(idea),
-      additionalInstructions: additionalInstructions,
+      additionalInstructions: [
+        _buildContentIdeaContext(idea, ideaId: ideaId, category: category),
+        additionalInstructions.trim(),
+      ].where((block) => block.isNotEmpty).join('\n\n'),
     );
 
     return renderVideoMasterPrompt(vars);
+  }
+
+  String _buildContentIdeaContext(
+    HookIdea idea, {
+    String? ideaId,
+    String? category,
+  }) {
+    if (ideaId == null && category == null) return '';
+
+    String sourceValue(String value) =>
+        value.trim().isEmpty ? 'Not specified in the selected idea.' : value;
+    final storyPromptBlock = buildStorySpecificPromptBlock(idea.readyPrompt);
+
+    return '''
+CONTENT LIBRARY SOURCE CONTEXT:
+Idea ID: ${ideaId ?? idea.id}
+Category: ${category ?? idea.category}
+Cover hook: ${sourceValue(idea.cover)}
+Opening hook: ${sourceValue(idea.opening)}
+Central concept / real-life problem: ${sourceValue(idea.problem)}
+Lesson or takeaway: ${sourceValue(idea.lesson)}
+Characters involved: ${sourceValue(idea.defaultCast.join(', '))}
+Setting: ${sourceValue(idea.setting)}
+Production or visual detail: ${sourceValue(idea.sceneDetail)}
+Story dialogue: ${sourceValue(idea.dialogue)}
+Story conflict / mess: ${sourceValue(idea.mess)}
+Parent inner thought: ${sourceValue(idea.innerThought)}
+Resolution / ending beat: ${sourceValue(idea.endingBeat)}
+Post format: ${sourceValue(idea.postFormat)}
+Content strategy: ${sourceValue(idea.strategy)}
+Existing caption direction: ${sourceValue(idea.caption)}
+Pinned comment and engagement direction: ${sourceValue(idea.pinnedComment)}
+Exact quote: ${sourceValue(idea.quote)}
+Sensory or visual detail: ${sourceValue(idea.detail)}
+Closing beat: ${sourceValue(idea.punchline)}
+
+Use this source context together with the story input and hook source above.
+Preserve the selected idea's central concept and use the caption and engagement
+fields as direction for the matching output sections. Do not treat missing
+source fields as permission to change the story.
+${storyPromptBlock.isEmpty ? '' : '\n$storyPromptBlock'}''';
   }
 
   /// Builds the authoritative story hook source from a HookIdea.
@@ -144,7 +199,8 @@ class ReelPromptGenerator {
       storyTitle: idea.split('\n').first.trim(),
       storyIdea: idea,
       realLifeProblem: idea,
-      learningOutcome: 'A small, believable improvement through caring parenting.',
+      learningOutcome:
+          'A small, believable improvement through caring parenting.',
       selectedCharacters: cast,
       visualStyle: BrandDefaults.visualStyle,
       overallTone: 'Warm, relatable, emotionally engaging',

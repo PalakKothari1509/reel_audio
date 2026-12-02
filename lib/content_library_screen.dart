@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'content_axes.dart';
 import 'content_collections.dart';
 import 'content_library_service.dart';
+import 'content_idea_prompt_screen.dart';
 import 'projects.dart';
 import 'theme.dart';
 
@@ -128,7 +129,8 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
         return false;
       }
     }
-    if (_selectedCategory != null && i.category != _selectedCategory) return false;
+    if (_selectedCategory != null && i.category != _selectedCategory)
+      return false;
     if (_selectedFormat != null && i.format != _selectedFormat) return false;
     return true;
   }
@@ -156,8 +158,14 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
         title: const Text('Delete this idea?'),
         content: Text('"${idea.title}" will be removed from your library.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -197,7 +205,10 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             if (p.name.trim().isNotEmpty) ...[
@@ -211,11 +222,16 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
             ],
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.edit_outlined, color: AppColors.primary),
+              leading: const Icon(
+                Icons.edit_outlined,
+                color: AppColors.primary,
+              ),
               title: const Text('Continue working on it'),
-              subtitle: Text(hasScript
-                  ? 'Script, pictures, voice — as you left them'
-                  : 'Story text saved — ready to build'),
+              subtitle: Text(
+                hasScript
+                    ? 'Script, pictures, voice — as you left them'
+                    : 'Story text saved — ready to build',
+              ),
               onTap: () {
                 Navigator.pop(ctx);
                 widget.onOpenProject?.call(p);
@@ -223,7 +239,10 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
             ),
             if (hasReel)
               ListTile(
-                leading: const Icon(Icons.play_circle, color: AppColors.primary),
+                leading: const Icon(
+                  Icons.play_circle,
+                  color: AppColors.primary,
+                ),
                 title: const Text('Open the reel'),
                 subtitle: const Text('Already made opens straight away'),
                 onTap: () {
@@ -233,7 +252,10 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
               ),
             if (p.promptsJson.isNotEmpty)
               ListTile(
-                leading: const Icon(Icons.content_copy, color: AppColors.primary),
+                leading: const Icon(
+                  Icons.content_copy,
+                  color: AppColors.primary,
+                ),
                 title: const Text('Caption & comments'),
                 subtitle: const Text('Posting kit for this story'),
                 onTap: () {
@@ -250,7 +272,10 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outlined, color: AppColors.danger),
+              leading: const Icon(
+                Icons.delete_outlined,
+                color: AppColors.danger,
+              ),
               title: const Text('Delete project'),
               onTap: () => _deleteProject(p),
             ),
@@ -266,12 +291,20 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this project?'),
-        content: Text('"${p.displayName}" will be removed from your saved projects.'),
+        content: Text(
+          '"${p.displayName}" will be removed from your saved projects.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: AppColors.danger)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppColors.danger),
+            ),
           ),
         ],
       ),
@@ -287,7 +320,11 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
       appBar: AppBar(
         title: const Text('Content Library'),
         actions: [
-          IconButton(tooltip: 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _load,
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
       body: Column(
@@ -330,8 +367,7 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         children: [
           _filterChip(null, 'All', _selectedCategory == null),
-          for (final c in cats)
-            _filterChip(c, c, _selectedCategory == c),
+          for (final c in cats) _filterChip(c, c, _selectedCategory == c),
         ],
       ),
     );
@@ -348,8 +384,7 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         children: [
           _filterChip(null, 'All Formats', _selectedFormat == null),
-          for (final f in fmts)
-            _filterChip(f, f, _selectedFormat == f),
+          for (final f in fmts) _filterChip(f, f, _selectedFormat == f),
         ],
       ),
     );
@@ -381,7 +416,11 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
     }
     if (_error != null) {
       return Center(
-        child: Text(_error!, style: const TextStyle(color: AppColors.danger), textAlign: TextAlign.center),
+        child: Text(
+          _error!,
+          style: const TextStyle(color: AppColors.danger),
+          textAlign: TextAlign.center,
+        ),
       );
     }
 
@@ -407,20 +446,23 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
               body: 'Try changing your filters.',
             )
           else
-            ..._visible.map((i) => _IdeaCard(
-                  idea: i,
-                  onCreateContent: widget.onCreateContent,
-                  onEdit: (idea) async {
-                    await Navigator.pushNamed(
-                      context,
-                      '/review-idea',
-                      arguments: idea.id,
-                    );
-                    await _load();
-                    await _loadSavedProjects();
-                  },
-                  onDelete: _deleteIdea,
-                )),
+            ..._visible.map(
+              (i) => _IdeaCard(
+                idea: i,
+                onCreateContent: widget.onCreateContent,
+                onSelect: _openIdeaPrompt,
+                onEdit: (idea) async {
+                  await Navigator.pushNamed(
+                    context,
+                    '/review-idea',
+                    arguments: idea.id,
+                  );
+                  await _load();
+                  await _loadSavedProjects();
+                },
+                onDelete: _deleteIdea,
+              ),
+            ),
         ] else ...[
           const _EmptyState(
             icon: Icons.lightbulb_outline,
@@ -452,12 +494,22 @@ class _ContentLibraryScreenState extends State<ContentLibraryScreen> {
             ),
           )
         else
-          ..._savedProjects.map((p) => _ProjectCard(
-                project: p,
-                onOpen: _openProject,
-                onDelete: _deleteProject,
-              )),
+          ..._savedProjects.map(
+            (p) => _ProjectCard(
+              project: p,
+              onOpen: _openProject,
+              onDelete: _deleteProject,
+            ),
+          ),
       ],
+    );
+  }
+
+  void _openIdeaPrompt(ContentIdea idea) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContentIdeaPromptScreen(idea: idea),
+      ),
     );
   }
 }
@@ -500,10 +552,17 @@ class _LibraryHeader extends StatelessWidget {
 class _IdeaCard extends StatelessWidget {
   final ContentIdea idea;
   final void Function(String ideaId)? onCreateContent;
+  final void Function(ContentIdea idea)? onSelect;
   final void Function(ContentIdea idea)? onEdit;
   final void Function(ContentIdea idea)? onDelete;
 
-  const _IdeaCard({required this.idea, this.onCreateContent, this.onEdit, this.onDelete});
+  const _IdeaCard({
+    required this.idea,
+    this.onCreateContent,
+    this.onSelect,
+    this.onEdit,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -511,132 +570,157 @@ class _IdeaCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Title row with collection badge
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    idea.title,
-                    style: AppText.body.copyWith(fontWeight: FontWeight.w600),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (collection != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onSelect == null ? null : () => onSelect!(idea),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Title row with collection badge
+              Row(
+                children: [
+                  Expanded(
                     child: Text(
-                      '${collection.emoji} ${collection.label}',
-                      style: const TextStyle(fontSize: 11),
+                      idea.title,
+                      style: AppText.body.copyWith(fontWeight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // Category
-            Wrap(
-              spacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const Icon(Icons.category_outlined, size: 14, color: AppColors.textSoft),
-                Text(idea.category, style: AppText.small),
-              ],
-            ),
-            const SizedBox(height: 4),
-
-            // Problem
-            if (idea.problem.isNotEmpty)
-              Text(
-                idea.problem,
-                style: AppText.bodySmall,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                  if (collection != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${collection.emoji} ${collection.label}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                ],
               ),
-            if (idea.problem.isNotEmpty) const SizedBox(height: 4),
+              const SizedBox(height: 8),
 
-            // Characters
-            if (idea.characterIds.isNotEmpty)
+              // Category
               Wrap(
                 spacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(Icons.group_outlined, size: 14, color: AppColors.textSoft),
-                  ...idea.characterIds.map((c) => Text(c, style: AppText.small)),
+                  const Icon(
+                    Icons.category_outlined,
+                    size: 14,
+                    color: AppColors.textSoft,
+                  ),
+                  Text(idea.category, style: AppText.small),
                 ],
               ),
-            if (idea.characterIds.isNotEmpty) const SizedBox(height: 4),
+              const SizedBox(height: 4),
 
-            // Learning
-            if (idea.lesson.isNotEmpty)
-              Text(
-                idea.lesson,
-                style: AppText.bodySmall.copyWith(fontStyle: FontStyle.italic),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-
-            const SizedBox(height: 12),
-
-            // Status badge + action buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
+              // Problem
+              if (idea.problem.isNotEmpty)
                 Text(
-                  idea.status.label,
-                  style: AppText.small.copyWith(
-                    color: statusColor(idea.status),
-                    fontWeight: FontWeight.w600,
+                  idea.problem,
+                  style: AppText.bodySmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              if (idea.problem.isNotEmpty) const SizedBox(height: 4),
+
+              // Characters
+              if (idea.characterIds.isNotEmpty)
+                Wrap(
+                  spacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.group_outlined,
+                      size: 14,
+                      color: AppColors.textSoft,
+                    ),
+                    ...idea.characterIds.map(
+                      (c) => Text(c, style: AppText.small),
+                    ),
+                  ],
+                ),
+              if (idea.characterIds.isNotEmpty) const SizedBox(height: 4),
+
+              // Learning
+              if (idea.lesson.isNotEmpty)
+                Text(
+                  idea.lesson,
+                  style: AppText.bodySmall.copyWith(
+                    fontStyle: FontStyle.italic,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () async {
-                    await Navigator.pushNamed(
-                      context,
-                      '/review-idea',
-                      arguments: idea.id,
-                    );
-                  },
-                  child: const Text('Review Idea'),
-                ),
-                TextButton(
-                  onPressed: onCreateContent != null
-                      ? () => onCreateContent!(idea.id)
-                      : null,
-                  child: const Text('Create Content'),
-                ),
-                IconButton(
-                  tooltip: 'Edit',
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  onPressed: onEdit != null
-                      ? () => onEdit!(idea)
-                      : () async {
-                          await Navigator.pushNamed(
-                            context,
-                            '/review-idea',
-                            arguments: idea.id,
-                          );
-                        },
-                ),
-                if (idea.isCustom)
+
+              const SizedBox(height: 12),
+
+              // Status badge + action buttons
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    idea.status.label,
+                    style: AppText.small.copyWith(
+                      color: statusColor(idea.status),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () async {
+                      await Navigator.pushNamed(
+                        context,
+                        '/review-idea',
+                        arguments: idea.id,
+                      );
+                    },
+                    child: const Text('Review Idea'),
+                  ),
+                  TextButton(
+                    onPressed: onCreateContent != null
+                        ? () => onCreateContent!(idea.id)
+                        : null,
+                    child: const Text('Create Content'),
+                  ),
                   IconButton(
-                    tooltip: 'Delete',
-                    icon: const Icon(Icons.delete_outlined, size: 18, color: AppColors.danger),
-                    onPressed: onDelete != null ? () => onDelete!(idea) : null,
+                    tooltip: 'Edit',
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    onPressed: onEdit != null
+                        ? () => onEdit!(idea)
+                        : () async {
+                            await Navigator.pushNamed(
+                              context,
+                              '/review-idea',
+                              arguments: idea.id,
+                            );
+                          },
                   ),
-              ],
-            ),
-          ],
+                  if (idea.isCustom)
+                    IconButton(
+                      tooltip: 'Delete',
+                      icon: const Icon(
+                        Icons.delete_outlined,
+                        size: 18,
+                        color: AppColors.danger,
+                      ),
+                      onPressed: onDelete != null
+                          ? () => onDelete!(idea)
+                          : null,
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -680,7 +764,9 @@ class _ProjectCard extends StatelessWidget {
                       children: [
                         Text(
                           project.displayName,
-                          style: AppText.body.copyWith(fontWeight: FontWeight.w600),
+                          style: AppText.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -696,7 +782,9 @@ class _ProjectCard extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           'Saved ${_when(project.savedAt)}',
-                          style: AppText.small.copyWith(color: AppColors.textFaint),
+                          style: AppText.small.copyWith(
+                            color: AppColors.textFaint,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Wrap(
@@ -704,11 +792,26 @@ class _ProjectCard extends StatelessWidget {
                           runSpacing: 4,
                           children: [
                             if (hasScript)
-                              _chip(Icons.description, 'Script', AppColors.primarySoft, AppColors.primary),
+                              _chip(
+                                Icons.description,
+                                'Script',
+                                AppColors.primarySoft,
+                                AppColors.primary,
+                              ),
                             if (hasPrompts)
-                              _chip(Icons.content_copy, 'Prompts', AppColors.primarySoft, AppColors.primary),
+                              _chip(
+                                Icons.content_copy,
+                                'Prompts',
+                                AppColors.primarySoft,
+                                AppColors.primary,
+                              ),
                             if (hasReel)
-                              _chip(Icons.play_circle, 'Reel', AppColors.accentSoft, AppColors.accent),
+                              _chip(
+                                Icons.play_circle,
+                                'Reel',
+                                AppColors.accentSoft,
+                                AppColors.accent,
+                              ),
                           ],
                         ),
                       ],
@@ -716,7 +819,11 @@ class _ProjectCard extends StatelessWidget {
                   ),
                   IconButton(
                     tooltip: 'Delete project',
-                    icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.danger),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: AppColors.danger,
+                    ),
                     onPressed: () => onDelete(project),
                   ),
                 ],
@@ -725,7 +832,11 @@ class _ProjectCard extends StatelessWidget {
               // Story preview — actual saved story text, not an idea field.
               if (project.story.isNotEmpty)
                 Text(
-                  project.story.split('\n').where((l) => l.trim().isNotEmpty).take(2).join(' '),
+                  project.story
+                      .split('\n')
+                      .where((l) => l.trim().isNotEmpty)
+                      .take(2)
+                      .join(' '),
                   style: AppText.bodySmall.copyWith(color: AppColors.textSoft),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -749,7 +860,14 @@ class _ProjectCard extends StatelessWidget {
         children: [
           Icon(icon, size: 12, color: fg),
           const SizedBox(width: 4),
-          Text(label, style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: fg,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );
@@ -769,7 +887,11 @@ class _EmptyState extends StatelessWidget {
   final String title;
   final String body;
 
-  const _EmptyState({required this.icon, required this.title, required this.body});
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -783,7 +905,11 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 16),
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text(body, style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
+            Text(
+              body,
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
