@@ -51,6 +51,10 @@ import 'content_generation_screens.dart';
 import 'quick_content.dart';
 import 'instagram_workflow_screen.dart';
 import 'content_studio_service.dart';
+import 'worksheet_home_screen.dart';
+import 'worksheet_colour_screen.dart';
+import 'worksheet_conversion_screen.dart';
+import 'worksheet_improvement_screen.dart';
 
 /// Android side of saving a finished reel.
 /// because saving a video has nothing to do with speech.
@@ -613,10 +617,34 @@ Future<void> main() async {
           _appNavigatorKey.currentContext!,
           MaterialPageRoute(builder: (_) => const SettingsScreen()),
         ),
+        // Phase 2: the dashboard's "Image" card now opens the Worksheet Prompt
+        // Generator instead of the legacy single-screen ImagePromptScreen.
+        // ImagePromptScreen (content_generation_screens.dart) is untouched and
+        // still reachable from code — it is simply no longer wired to this
+        // nav card, per the task's explicit instruction to repoint the menu.
         onImagePrompt: () => Navigator.push(
           _appNavigatorKey.currentContext!,
           MaterialPageRoute(
-            builder: (_) => ImagePromptScreen(keyStore: _keyStore!),
+            builder: (_) => WorksheetPromptGeneratorHome(
+              onColourMyWorksheet: () => Navigator.push(
+                _appNavigatorKey.currentContext!,
+                MaterialPageRoute(
+                  builder: (_) => WorksheetColourScreen(keyStore: _keyStore!),
+                ),
+              ),
+              onConvertMyWorksheet: () => Navigator.push(
+                _appNavigatorKey.currentContext!,
+                MaterialPageRoute(
+                  builder: (_) => WorksheetConversionScreen(keyStore: _keyStore!),
+                ),
+              ),
+              onImproveMyWorksheetIdea: () => Navigator.push(
+                _appNavigatorKey.currentContext!,
+                MaterialPageRoute(
+                  builder: (_) => WorksheetImprovementScreen(keyStore: _keyStore!),
+                ),
+              ),
+            ),
           ),
         ),
         onCarouselPrompts: () => Navigator.push(

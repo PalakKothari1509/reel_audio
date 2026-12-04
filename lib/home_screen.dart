@@ -20,6 +20,9 @@ class ContentStudioHome extends StatefulWidget {
   final CreateCallback? onCreateContent;
 
   /// Legacy support — if provided, these appear as additional Create options.
+  /// `onImagePrompt` now opens the Worksheet Prompt Generator (the dashboard
+  /// card that used to say "Image"); the name is kept for backward
+  /// compatibility with existing wiring in `main.dart`.
   final NavCallback? onImagePrompt;
   final NavCallback? onCarouselPrompts;
 
@@ -73,8 +76,8 @@ class _ContentStudioHomeState extends State<ContentStudioHome> {
         const SizedBox(height: 10),
         _PrimaryAction(
           icon: Icons.image_outlined,
-          title: 'Image',
-          subtitle: 'One detailed prompt to paste into an image generator',
+          title: 'Worksheet Prompt Generator',
+          subtitle: 'Colour, convert or improve a worksheet into a branded prompt',
           onTap: widget.onImagePrompt!,
         ),
       ]);
